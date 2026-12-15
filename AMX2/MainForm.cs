@@ -1,3 +1,9 @@
+using AMX2.FloorPlan;
+using AMX2.Models;
+using AMX2.Services;
+using LibVLCSharp.Shared;
+using LibVLCSharp.WinForms;
+using Microsoft.VisualBasic;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -5,10 +11,6 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
-using AMX2.FloorPlan;
-using AMX2.Models;
-using AMX2.Services;
-using Microsoft.VisualBasic;
 
 namespace AMX2;
 
@@ -23,11 +25,11 @@ public partial class MainForm : Form
     // key out to a file under LocalApplicationData the first time the app runs, or the
     // Windows Credential Manager.
     private const string EventsDbEncryptionKey = "Drax-AmxEventsFormPoc-POC-Key-Change-Me";
-
     private readonly List<DraxEventRow> _allEvents = new();
     private readonly BindingList<DraxEventRow> _visibleEvents = new();
     private MqttEventsClient _mqtt = null!; // not readonly — assigned in OnLoad, not the constructor
     private EventsRepository _repo = null!; // not readonly — assigned in OnLoad, not the constructor
+    private Microsoft.Web.WebView2.WinForms.WebView2 cameraView;
 
     // --- History page: a second "page" that swaps into the same space eventsGrid
     //     occupies, rather than a separate window — btHistory hides eventsGrid and
@@ -36,6 +38,8 @@ public partial class MainForm : Form
     //     ConfigureEventsGridColumns below). ---
     private readonly Panel pnlHistoryPage = new() { Dock = DockStyle.Fill, Visible = false };
     private readonly Panel pnlHistoryFilter = new() { Dock = DockStyle.Top, Height = 50 };
+
+
     private readonly DataGridView historyGrid = new()
     {
         Dock = DockStyle.Fill,
@@ -74,8 +78,14 @@ public partial class MainForm : Form
     private AlarmSounds _sounds = null!;
     private readonly Button btSilence = new()
     {
-        Text = "Silence", AutoSize = true, Visible = false, BackColor = Color.Firebrick, ForeColor = Color.White,
-        FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 9f, FontStyle.Bold), Margin = new Padding(0, 2, 12, 2),
+        Text = "Silence",
+        AutoSize = true,
+        Visible = false,
+        BackColor = Color.Firebrick,
+        ForeColor = Color.White,
+        FlatStyle = FlatStyle.Flat,
+        Font = new Font("Segoe UI", 9f, FontStyle.Bold),
+        Margin = new Padding(0, 2, 12, 2),
     };
     private Form? _planWindow;
     private readonly Button btPlan = new();
@@ -103,6 +113,18 @@ public partial class MainForm : Form
     public MainForm()
     {
         InitializeComponent();
+
+        // Create the WebView2 control
+        cameraView = new Microsoft.Web.WebView2.WinForms.WebView2();
+
+        cameraView.Dock = DockStyle.Fill;
+        cameraView.Visible = false;
+
+        // Add it to the form
+        this.Controls.Add(cameraView);
+
+        // Keep it behind other controls initially
+        cameraView.SendToBack();
 
         // Safe, side-effect-free — always runs, including at design time. Everything
         // else (images loaded from disk, MQTT, the database, the keyboard hook, data
@@ -149,6 +171,18 @@ public partial class MainForm : Form
         btHistory.TextImageRelation = TextImageRelation.ImageAboveText;
         btHistory.FlatAppearance.MouseOverBackColor = Theme.ButtonHover;
         btHistory.FlatAppearance.MouseDownBackColor = Theme.ButtonDown;
+
+        bmp = IconImage("Video.png");
+        bmp.MakeTransparent(Color.White);
+        btVideo.Image = bmp;
+        btVideo.FlatStyle = FlatStyle.Flat;
+        btVideo.FlatAppearance.BorderSize = 0;
+        btVideo.BackColor = Color.Transparent;
+        btVideo.Text = "\nView Video";
+        btVideo.TextAlign = ContentAlignment.BottomCenter;
+        btVideo.TextImageRelation = TextImageRelation.ImageAboveText;
+        btVideo.FlatAppearance.MouseOverBackColor = Theme.ButtonHover;
+        btVideo.FlatAppearance.MouseDownBackColor = Theme.ButtonDown;
 
         // Make the button wide enough for its text at any scaling
         Size textSize = TextRenderer.MeasureText(btHistory.Text, btHistory.Font);
@@ -455,8 +489,12 @@ public partial class MainForm : Form
 
     private readonly Label lblDbWarning = new()
     {
-        AutoSize = true, Visible = false, ForeColor = Color.White, BackColor = Color.Firebrick,
-        Padding = new Padding(6, 2, 6, 2), Margin = new Padding(16, 2, 0, 0),
+        AutoSize = true,
+        Visible = false,
+        ForeColor = Color.White,
+        BackColor = Color.Firebrick,
+        Padding = new Padding(6, 2, 6, 2),
+        Margin = new Padding(16, 2, 0, 0),
     };
 
     private void ShowDbWarning(string text)
@@ -595,14 +633,27 @@ public partial class MainForm : Form
             .Where(e => e.On && e.Panel == FloorPlanPage.TestPanel)
             .Select(e => new DraxEventRow
             {
-                ReceivedLocal = DateTime.Now, Panel = e.Panel, Type = e.Type, TypeId = e.TypeId, On = false,
-                Node = e.Node, Loop = e.Loop, Input = e.Input, InputType = e.InputType, Text = e.Text, Text2 = e.Text2,
+                ReceivedLocal = DateTime.Now,
+                Panel = e.Panel,
+                Type = e.Type,
+                TypeId = e.TypeId,
+                On = false,
+                Node = e.Node,
+                Loop = e.Loop,
+                Input = e.Input,
+                InputType = e.InputType,
+                Text = e.Text,
+                Text2 = e.Text2,
             }).ToList();
         foreach (var off in offs) OnMqttEventReceived(off);
         OnMqttEventReceived(new DraxEventRow
         {
-            ReceivedLocal = DateTime.Now, Panel = FloorPlanPage.TestPanel, Type = "Reset", On = true,
-            InputType = DraxEventRow.NoInputType, Text = "Test reset",
+            ReceivedLocal = DateTime.Now,
+            Panel = FloorPlanPage.TestPanel,
+            Type = "Reset",
+            On = true,
+            InputType = DraxEventRow.NoInputType,
+            Text = "Test reset",
         });
     }
 
@@ -833,7 +884,6 @@ public partial class MainForm : Form
         ApplyFilter();
         _sounds.Refresh(_allEvents);   // stops once nothing that repeats is left
     }
-
     private void clearTheAlarmToolStripMenuItem_Click(object sender, EventArgs e)
     {
         if (eventsGrid.CurrentRow?.DataBoundItem is not DraxEventRow row) return;
@@ -856,5 +906,32 @@ public partial class MainForm : Form
         // Owned by this window: with no owner the box could open behind this TopMost
         // window and leave the app looking locked up.
         System.Windows.Forms.MessageBox.Show(this, $"AMX2\nVersion {Application.ProductVersion.Split('+')[0]}\n\nDrax Technology", "About AMX2");
+    }
+
+    private async void btVideo_Click(object sender, EventArgs e)
+    {
+        if (cameraView == null)
+        {
+            MessageBox.Show("Camera control has not been initialised.");
+            return;
+        }
+
+        await cameraView.EnsureCoreWebView2Async();
+
+        if (!cameraView.Visible)
+        {
+            cameraView.Visible = true;
+            cameraView.BringToFront();
+            cameraView.Source = new Uri("https://camsphere.live/webcam/stornoway-harbour");
+
+            btVideo.Text = "Stop Video";
+        }
+        else
+        {
+            cameraView.Source = new Uri("about:blank");
+            cameraView.Visible = false;
+
+            btVideo.Text = "View Video";
+        }
     }
 }

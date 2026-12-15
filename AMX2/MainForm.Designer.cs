@@ -31,6 +31,7 @@ partial class MainForm
         btEvents = new Button();
         btHistory = new Button();
         lblBroker = new Label();
+        btVideo = new Button();
         lblPanels = new Label();
         lblMeta = new Label();
         menuStrip1 = new MenuStrip();
@@ -59,23 +60,15 @@ partial class MainForm
         ((System.ComponentModel.ISupportInitialize)eventsGrid).BeginInit();
         contextMenuStrip1.SuspendLayout();
         SuspendLayout();
-        //
+        // 
         // pnlStatus
-        //
-        // Controls are added in the order they should appear, left to right (this is a
-        // FlowLayoutPanel — actual on-screen position follows THIS order, not each
-        // control's own Location/Margin, which the Designer keeps around but the flow
-        // layout overrides at runtime). The four nav buttons come first, right after
-        // the panel's own left Padding, so they sit flush against the left edge; the
-        // three status labels (currently always empty — nothing in MainForm.cs sets
-        // their Text yet) come after, so once they do get real broker/panel text later,
-        // growing that text pushes rightward into empty space instead of shifting the
-        // buttons.
+        // 
         pnlStatus.Controls.Add(btBack);
         pnlStatus.Controls.Add(btForward);
         pnlStatus.Controls.Add(btEvents);
         pnlStatus.Controls.Add(btHistory);
         pnlStatus.Controls.Add(lblBroker);
+        pnlStatus.Controls.Add(btVideo);
         pnlStatus.Controls.Add(lblPanels);
         pnlStatus.Controls.Add(lblMeta);
         pnlStatus.Dock = DockStyle.Top;
@@ -85,12 +78,12 @@ partial class MainForm
         pnlStatus.Size = new Size(1500, 66);
         pnlStatus.TabIndex = 2;
         pnlStatus.WrapContents = false;
-        //
+        // 
         // btBack
-        //
+        // 
         btBack.Font = new Font("Segoe UI", 7F);
         btBack.Image = (Image)resources.GetObject("btBack.Image");
-        btBack.Location = new Point(32, 6);
+        btBack.Location = new Point(8, 6);
         btBack.Margin = new Padding(0);
         btBack.Name = "btBack";
         btBack.Size = new Size(50, 60);
@@ -99,12 +92,12 @@ partial class MainForm
         btBack.TextAlign = ContentAlignment.BottomCenter;
         btBack.TextImageRelation = TextImageRelation.ImageAboveText;
         btBack.UseVisualStyleBackColor = true;
-        //
+        // 
         // btForward
-        //
+        // 
         btForward.Font = new Font("Segoe UI", 7F);
         btForward.Image = (Image)resources.GetObject("btForward.Image");
-        btForward.Location = new Point(82, 6);
+        btForward.Location = new Point(58, 6);
         btForward.Margin = new Padding(0);
         btForward.Name = "btForward";
         btForward.Size = new Size(50, 60);
@@ -113,12 +106,12 @@ partial class MainForm
         btForward.TextAlign = ContentAlignment.BottomCenter;
         btForward.TextImageRelation = TextImageRelation.ImageAboveText;
         btForward.UseVisualStyleBackColor = true;
-        //
+        // 
         // btEvents
-        //
+        // 
         btEvents.Font = new Font("Segoe UI", 7F);
         btEvents.Image = (Image)resources.GetObject("btEvents.Image");
-        btEvents.Location = new Point(132, 6);
+        btEvents.Location = new Point(108, 6);
         btEvents.Margin = new Padding(0);
         btEvents.Name = "btEvents";
         btEvents.Size = new Size(50, 60);
@@ -127,12 +120,12 @@ partial class MainForm
         btEvents.TextAlign = ContentAlignment.BottomCenter;
         btEvents.TextImageRelation = TextImageRelation.ImageAboveText;
         btEvents.UseVisualStyleBackColor = true;
-        //
+        // 
         // btHistory
-        //
+        // 
         btHistory.Font = new Font("Segoe UI", 7F);
         btHistory.Image = (Image)resources.GetObject("btHistory.Image");
-        btHistory.Location = new Point(182, 6);
+        btHistory.Location = new Point(158, 6);
         btHistory.Margin = new Padding(0);
         btHistory.Name = "btHistory";
         btHistory.Size = new Size(50, 60);
@@ -142,114 +135,128 @@ partial class MainForm
         btHistory.TextImageRelation = TextImageRelation.ImageAboveText;
         btHistory.UseVisualStyleBackColor = true;
         btHistory.Click += btHistory_Click;
-        //
+        // 
         // lblBroker
-        //
+        // 
         lblBroker.AutoSize = true;
         lblBroker.ForeColor = Color.FromArgb(200, 90, 90);
-        lblBroker.Location = new Point(8, 10);
+        lblBroker.Location = new Point(208, 10);
         lblBroker.Margin = new Padding(0, 4, 24, 0);
         lblBroker.Name = "lblBroker";
         lblBroker.Size = new Size(0, 15);
         lblBroker.TabIndex = 0;
-        //
+        // 
+        // btVideo
+        // 
+        btVideo.Font = new Font("Segoe UI", 7F, FontStyle.Regular, GraphicsUnit.Point, 0);
+        btVideo.Image = (Image)resources.GetObject("btVideo.Image");
+        btVideo.Location = new Point(235, 9);
+        btVideo.Name = "btVideo";
+        btVideo.Size = new Size(50, 60);
+        btVideo.TabIndex = 7;
+        btVideo.Text = "View Video";
+        btVideo.TextAlign = ContentAlignment.BottomCenter;
+        btVideo.TextImageRelation = TextImageRelation.ImageAboveText;
+        btVideo.UseVisualStyleBackColor = true;
+        btVideo.Click += btVideo_Click;
+        // 
         // lblPanels
-        //
+        // 
         lblPanels.AutoSize = true;
         lblPanels.ForeColor = Color.FromArgb(90, 190, 120);
-        lblPanels.Location = new Point(232, 10);
+        lblPanels.Location = new Point(288, 10);
         lblPanels.Margin = new Padding(0, 4, 24, 0);
         lblPanels.Name = "lblPanels";
         lblPanels.Size = new Size(0, 15);
         lblPanels.TabIndex = 1;
-        //
+        // 
         // lblMeta
-        //
+        // 
         lblMeta.AutoSize = true;
         lblMeta.ForeColor = Color.Gainsboro;
-        lblMeta.Location = new Point(256, 10);
+        lblMeta.Location = new Point(312, 10);
         lblMeta.Margin = new Padding(0, 4, 0, 0);
         lblMeta.Name = "lblMeta";
         lblMeta.Size = new Size(0, 15);
         lblMeta.TabIndex = 2;
-        //
+        // 
         // menuStrip1
-        //
+        // 
         menuStrip1.Items.AddRange(new ToolStripItem[] { mainMenuToolStripMenuItem, smartToolStripMenuItem, managementToolStripMenuItem, engineerToolStripMenuItem, windowToolStripMenuItem, helpToolStripMenuItem });
         menuStrip1.Location = new Point(0, 0);
         menuStrip1.Name = "menuStrip1";
         menuStrip1.Size = new Size(1500, 24);
         menuStrip1.TabIndex = 3;
         menuStrip1.Text = "menuStrip1";
-        //
+        // 
         // mainMenuToolStripMenuItem
-        //
+        // 
         mainMenuToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { logOffToolStripMenuItem });
         mainMenuToolStripMenuItem.Name = "mainMenuToolStripMenuItem";
         mainMenuToolStripMenuItem.Size = new Size(80, 20);
         mainMenuToolStripMenuItem.Text = "&Main Menu";
-        //
+        // 
         // logOffToolStripMenuItem
-        //
+        // 
         logOffToolStripMenuItem.Name = "logOffToolStripMenuItem";
         logOffToolStripMenuItem.Size = new Size(114, 22);
         logOffToolStripMenuItem.Text = "Log Off";
-        //
+        // 
         // smartToolStripMenuItem
-        //
+        // 
         smartToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { serviceReportsToolStripMenuItem });
         smartToolStripMenuItem.Name = "smartToolStripMenuItem";
         smartToolStripMenuItem.Size = new Size(50, 20);
         smartToolStripMenuItem.Text = "Smart";
-        //
+        // 
         // serviceReportsToolStripMenuItem
-        //
+        // 
         serviceReportsToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { contractCompletionReportToolStripMenuItem });
         serviceReportsToolStripMenuItem.Name = "serviceReportsToolStripMenuItem";
         serviceReportsToolStripMenuItem.Size = new Size(154, 22);
         serviceReportsToolStripMenuItem.Text = "Service Reports";
-        //
+        // 
         // contractCompletionReportToolStripMenuItem
-        //
+        // 
         contractCompletionReportToolStripMenuItem.Name = "contractCompletionReportToolStripMenuItem";
         contractCompletionReportToolStripMenuItem.Size = new Size(224, 22);
         contractCompletionReportToolStripMenuItem.Text = "Contract Completion Report";
-        //
+        // 
         // managementToolStripMenuItem
-        //
+        // 
         managementToolStripMenuItem.Name = "managementToolStripMenuItem";
         managementToolStripMenuItem.Size = new Size(90, 20);
         managementToolStripMenuItem.Text = "Management";
-        //
+        // 
         // engineerToolStripMenuItem
-        //
+        // 
         engineerToolStripMenuItem.Name = "engineerToolStripMenuItem";
         engineerToolStripMenuItem.Size = new Size(65, 20);
         engineerToolStripMenuItem.Text = "Engineer";
-        //
+        // 
         // windowToolStripMenuItem
-        //
+        // 
         windowToolStripMenuItem.Name = "windowToolStripMenuItem";
         windowToolStripMenuItem.Size = new Size(63, 20);
         windowToolStripMenuItem.Text = "Window";
-        //
+        // 
         // helpToolStripMenuItem
-        //
+        // 
         helpToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { aboutToolStripMenuItem });
         helpToolStripMenuItem.Name = "helpToolStripMenuItem";
         helpToolStripMenuItem.Size = new Size(44, 20);
         helpToolStripMenuItem.Text = "&Help";
         helpToolStripMenuItem.Click += helpToolStripMenuItem_Click;
-        //
+        // 
         // aboutToolStripMenuItem
-        //
+        // 
         aboutToolStripMenuItem.Name = "aboutToolStripMenuItem";
         aboutToolStripMenuItem.Size = new Size(107, 22);
         aboutToolStripMenuItem.Text = "&About";
         aboutToolStripMenuItem.Click += aboutToolStripMenuItem_Click;
-        //
+        // 
         // pnlToolbar
-        //
+        // 
         pnlToolbar.Controls.Add(txtFilter);
         pnlToolbar.Dock = DockStyle.Top;
         pnlToolbar.Location = new Point(0, 90);
@@ -258,19 +265,19 @@ partial class MainForm
         pnlToolbar.Size = new Size(1500, 40);
         pnlToolbar.TabIndex = 1;
         pnlToolbar.WrapContents = false;
-        //
+        // 
         // txtFilter
-        //
+        // 
         txtFilter.Location = new Point(8, 9);
         txtFilter.Margin = new Padding(0, 3, 12, 3);
         txtFilter.Name = "txtFilter";
         txtFilter.PlaceholderText = "Filter by panel, type, text or AMX ref";
         txtFilter.Size = new Size(280, 23);
         txtFilter.TabIndex = 0;
-        //
+        // 
         // pnlFooter
-        //
-        pnlFooter.BackColor = Theme.Footer;
+        // 
+        pnlFooter.BackColor = Color.FromArgb(240, 240, 250);
         pnlFooter.Controls.Add(lblActive);
         pnlFooter.Dock = DockStyle.Bottom;
         pnlFooter.Location = new Point(0, 806);
@@ -279,20 +286,20 @@ partial class MainForm
         pnlFooter.Size = new Size(1500, 26);
         pnlFooter.TabIndex = 3;
         pnlFooter.WrapContents = false;
-        //
+        // 
         // lblActive
-        //
+        // 
         lblActive.AutoSize = true;
-        lblActive.ForeColor = Theme.Text;
+        lblActive.ForeColor = Color.Black;
         lblActive.Location = new Point(8, 7);
         lblActive.Margin = new Padding(0, 2, 0, 0);
         lblActive.Name = "lblActive";
         lblActive.Size = new Size(45, 15);
         lblActive.TabIndex = 0;
         lblActive.Text = "0 Event";
-        //
+        // 
         // eventsGrid
-        //
+        // 
         eventsGrid.AllowUserToAddRows = false;
         eventsGrid.AllowUserToDeleteRows = false;
         eventsGrid.Dock = DockStyle.Fill;
@@ -305,29 +312,29 @@ partial class MainForm
         eventsGrid.Size = new Size(1500, 676);
         eventsGrid.TabIndex = 0;
         eventsGrid.CellContextMenuStripNeeded += eventsGrid_CellContextMenuStripNeeded;
-        //
+        // 
         // contextMenuStrip1
-        //
+        // 
         contextMenuStrip1.Items.AddRange(new ToolStripItem[] { acceptToolStripMenuItem, clearTheAlarmToolStripMenuItem });
         contextMenuStrip1.Name = "contextMenuStrip1";
         contextMenuStrip1.Size = new Size(167, 48);
-        //
+        // 
         // acceptToolStripMenuItem
-        //
+        // 
         acceptToolStripMenuItem.Name = "acceptToolStripMenuItem";
         acceptToolStripMenuItem.Size = new Size(166, 22);
         acceptToolStripMenuItem.Text = "Accept the Alarm";
         acceptToolStripMenuItem.Click += acceptToolStripMenuItem_Click;
-        //
+        // 
         // clearTheAlarmToolStripMenuItem
-        //
+        // 
         clearTheAlarmToolStripMenuItem.Name = "clearTheAlarmToolStripMenuItem";
         clearTheAlarmToolStripMenuItem.Size = new Size(166, 22);
         clearTheAlarmToolStripMenuItem.Text = "Clear the Alarm";
         clearTheAlarmToolStripMenuItem.Click += clearTheAlarmToolStripMenuItem_Click;
-        //
+        // 
         // MainForm
-        //
+        // 
         ClientSize = new Size(1500, 832);
         Controls.Add(eventsGrid);
         Controls.Add(pnlToolbar);
@@ -384,6 +391,7 @@ partial class MainForm
     private Button btHistory;
     private Button btBack;
     private Button btForward;
+    private Button btVideo;
     // The six DataGridViewTextBoxColumn fields (colDate, colTime, colType, colAmxRef,
     // colInputType, colText) used to be declared here too. They're now declared and
     // built entirely in MainForm.cs's ConfigureEventsGridColumns() instead — see the

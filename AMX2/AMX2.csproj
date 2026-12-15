@@ -46,6 +46,8 @@
     <!-- Same MQTTnet version DraxView.csproj pins, so both speak the identical dialect. -->
     <PackageReference Include="ACadSharp" Version="3.8.67" />
     <PackageReference Include="Docnet.Core" Version="2.6.0" />
+    <PackageReference Include="LibVLCSharp.WinForms" Version="3.10.2" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
     <PackageReference Include="MQTTnet" Version="5.2.0.1603" />
 
     <!-- Events database (Services/EventsRepository.cs). Core + bundle_e_sqlcipher
@@ -90,6 +92,9 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <None Update="Icons\Plan.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="Icons\Video.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
   </ItemGroup>

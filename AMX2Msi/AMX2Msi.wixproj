@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
     <PackageReference Include="WixToolset.UI.wixext" Version="7.0.0" />
     <PackageReference Include="WixToolset.Util.wixext" Version="7.0.0" />
   </ItemGroup>
@@ -25,10 +26,8 @@
 
   <Target Name="BuildAMX2" BeforeTargets="CoreCompile">
     <!-- Restore in its own evaluation (the unique property forces one), then build. -->
-    <MSBuild Projects="$(AMX2Project)" Targets="Restore"
-             Properties="Configuration=$(Configuration);Platform=AnyCPU;_AMX2Restore=$([System.Guid]::NewGuid())" />
-    <MSBuild Projects="$(AMX2Project)" Targets="Build"
-             Properties="Configuration=$(Configuration);Platform=AnyCPU" />
+    <MSBuild Projects="$(AMX2Project)" Targets="Restore" Properties="Configuration=$(Configuration);Platform=AnyCPU;_AMX2Restore=$([System.Guid]::NewGuid())" />
+    <MSBuild Projects="$(AMX2Project)" Targets="Build" Properties="Configuration=$(Configuration);Platform=AnyCPU" />
   </Target>
 
 </Project>
