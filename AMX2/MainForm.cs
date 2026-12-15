@@ -437,12 +437,6 @@ public partial class MainForm : Form
                 _repo = new EventsRepository(path) { EncryptionKey = EventsDbEncryptionKey };
                 _repo.Initialize();
                 _planRepo = new FloorPlanRepository(EventsDbEncryptionKey, path);
-                if (path == null)
-                {
-                    // The data folder was AmxEventsFormPoc before the rename to AMX2.
-                    try { _planRepo.RebaseFolder(Program.OldDataFolder, Program.DataFolder); }
-                    catch (Exception ex) { Program.LogError(ex, "pointing floor plans at the AMX2 folder"); }
-                }
                 if (attempt == 2) ShowDbWarning("Events can’t be saved on this PC, so they won’t be kept after the app closes.  Details are in " + Program.CrashLog);
                 return;
             }

@@ -16,11 +16,6 @@ internal static class Program
     public static readonly string DataFolder = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AMX2");
 
-    // Where the app kept it before it was renamed AMX2 (AmxEventsFormPoc).  Moved
-    // across once, on the first start of AMX2; see MoveOldDataFolder.
-    public static readonly string OldDataFolder = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AmxEventsFormPoc");
-
     // Where crashes are written: %LOCALAPPDATA%\AMX2\crash.log.
     public static readonly string CrashLog = Path.Combine(DataFolder, "crash.log");
 
@@ -47,7 +42,7 @@ internal static class Program
         }
         try
         {
-            if (MoveOldDataFolder()) Run();
+            Run();
         }
         finally { single.ReleaseMutex(); single.Dispose(); }
 
@@ -62,32 +57,8 @@ internal static class Program
 
     public static bool RestartRequested { get; set; }
 
-    // The first start after the rename to AMX2 brings the old AmxEventsFormPoc folder
-    // across whole, so the floor plans, placed devices, accounts and event history
-    // carry on.  Paths the database holds into the old folder are pointed at the new
-    // one when it opens (FloorPlanRepository.RebaseFolder).  False if the folder is
-    // still in use by an old copy that is running: the user is asked to close it.
-    private static bool MoveOldDataFolder()
-    {
-        if (!Directory.Exists(OldDataFolder) || Directory.Exists(DataFolder)) return true;
-        try
-        {
-            Directory.Move(OldDataFolder, DataFolder);
-            return true;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            MessageBox.Show(
-                "AMX2 needs to bring across the floor plans and events from the earlier version, " +
-                "but they are still in use.  Close AmxEventsFormPoc, then start AMX2 again.\n\n" + ex.Message,
-                "AMX2", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            return false;
-        }
-    }
-
     private static void Run()
     {
-
         // A fault in one screen shouldn't take the whole desk down: errors on the UI
         // thread are logged and shown, and the app carries on.  Anything else is
         // logged before .NET closes the app.

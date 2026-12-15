@@ -360,22 +360,6 @@ public sealed class FloorPlanRepository : IDisposable
         cmd.ExecuteNonQuery();
     }
 
-    // Every floor drawing and setting under one folder pointed at another: used once
-    // the data folder has moved (AmxEventsFormPoc -> AMX2).  Matches whole folder
-    // names only, ignores case, and does nothing when nothing is there.
-    public void RebaseFolder(string from, string to)
-    {
-        from = Path.TrimEndingDirectorySeparator(from) + Path.DirectorySeparatorChar;
-        to = Path.TrimEndingDirectorySeparator(to) + Path.DirectorySeparatorChar;
-        using var cmd = _connection.CreateCommand();
-        cmd.CommandText =
-            "UPDATE PlanFloors SET DwgPath = $to || substr(DwgPath, length($from) + 1) WHERE lower(substr(DwgPath, 1, length($from))) = lower($from); " +
-            "UPDATE PlanSettings SET Value = $to || substr(Value, length($from) + 1) WHERE lower(substr(Value, 1, length($from))) = lower($from);";
-        cmd.Parameters.AddWithValue("$from", from);
-        cmd.Parameters.AddWithValue("$to", to);
-        cmd.ExecuteNonQuery();
-    }
-
     private void Exec(string sql)
     {
         using var cmd = _connection.CreateCommand();
