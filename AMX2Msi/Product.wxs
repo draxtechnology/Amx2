@@ -6,7 +6,7 @@
        change (an MSI won't upgrade over an equal version). -->
   <Package Name="AMX2"
            Manufacturer="Drax Technology"
-           Version="1.0.1"
+           Version="1.0.2"
            UpgradeCode="9FE812F0-3AD9-48B3-8921-C6A82FF1AD72"
            Scope="perMachine"
            InstallerVersion="500">
