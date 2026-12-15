@@ -1,0 +1,67 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Fragment>
+    <ComponentGroup Id="DependencyFiles">
+      <Component Id="cmp_ACadSharp_dll" Directory="INSTALLFOLDER" Guid="02975428-6F8B-4A7B-666F-C231FB736D28">
+        <File Id="fil_ACadSharp_dll" Source="$(var.AMX2.TargetDir)ACadSharp.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="cmp_AMX2_deps_json" Directory="INSTALLFOLDER" Guid="20B0A628-AC7B-FA78-917D-728F49F6F299">
+        <File Id="fil_AMX2_deps_json" Source="$(var.AMX2.TargetDir)AMX2.deps.json" KeyPath="yes" />
+      </Component>
+      <Component Id="cmp_AMX2_dll" Directory="INSTALLFOLDER" Guid="F77BFC3D-E834-A5B1-A543-69EA7AC0EC4C">
+        <File Id="fil_AMX2_dll" Source="$(var.AMX2.TargetDir)AMX2.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="cmp_AMX2_runtimeconfig_json" Directory="INSTALLFOLDER" Guid="D34B0A7D-2F8E-E14E-E1C6-8A727EF8B88D">
+        <File Id="fil_AMX2_runtimeconfig_json" Source="$(var.AMX2.TargetDir)AMX2.runtimeconfig.json" KeyPath="yes" />
+      </Component>
+      <Component Id="cmp_Docnet_Core_dll" Directory="INSTALLFOLDER" Guid="D74BAAFE-F4CE-79D0-94BB-B5BCDC43F879">
+        <File Id="fil_Docnet_Core_dll" Source="$(var.AMX2.TargetDir)Docnet.Core.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="cmp_e_sqlcipher_dll" Directory="INSTALLFOLDER" Guid="83EA08AE-4777-32B2-B043-40E84FF0BF6A">
+        <File Id="fil_e_sqlcipher_dll" Source="$(var.AMX2.TargetDir)e_sqlcipher.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="cmp_Icons_Back_png" Directory="IconsFolder" Guid="55EDE068-1F36-3B8F-5341-B9355ABCCA4F">
+        <File Id="fil_Icons_Back_png" Source="$(var.AMX2.TargetDir)Icons\Back.png" KeyPath="yes" />
+      </Component>
+      <Component Id="cmp_Icons_Events_png" Directory="IconsFolder" Guid="E2142E08-B21F-2110-1543-20043DE0CAD5">
+        <File Id="fil_Icons_Events_png" Source="$(var.AMX2.TargetDir)Icons\Events.png" KeyPath="yes" />
+      </Component>
+      <Component Id="cmp_Icons_Forward_png" Directory="IconsFolder" Guid="26839E03-31B2-96A2-869F-0EDE3FCBDA90">
+        <File Id="fil_Icons_Forward_png" Source="$(var.AMX2.TargetDir)Icons\Forward.png" KeyPath="yes" />
+      </Component>
+      <Component Id="cmp_Icons_History_png" Directory="IconsFolder" Guid="5BD3E2F9-1C75-9E81-259E-47F873F1C980">
+        <File Id="fil_Icons_History_png" Source="$(var.AMX2.TargetDir)Icons\History.png" KeyPath="yes" />
+      </Component>
+      <Component Id="cmp_Icons_Plan_png" Directory="IconsFolder" Guid="880491A5-175B-F44D-CED2-333BB6440228">
+        <File Id="fil_Icons_Plan_png" Source="$(var.AMX2.TargetDir)Icons\Plan.png" KeyPath="yes" />
+      </Component>
+      <Component Id="cmp_libSkiaSharp_dll" Directory="INSTALLFOLDER" Guid="6C1569BA-44A3-24CB-3E5C-7B3A4ACC9A34">
+        <File Id="fil_libSkiaSharp_dll" Source="$(var.AMX2.TargetDir)libSkiaSharp.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="cmp_LICENSE" Directory="INSTALLFOLDER" Guid="9A674E22-2C87-A70A-9916-CE3F7D7EA4D0">
+        <File Id="fil_LICENSE" Source="$(var.AMX2.TargetDir)LICENSE" KeyPath="yes" />
+      </Component>
+      <Component Id="cmp_Microsoft_Data_Sqlite_dll" Directory="INSTALLFOLDER" Guid="190BDD7F-30CD-C157-650A-E5A9764767BD">
+        <File Id="fil_Microsoft_Data_Sqlite_dll" Source="$(var.AMX2.TargetDir)Microsoft.Data.Sqlite.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="cmp_MQTTnet_dll" Directory="INSTALLFOLDER" Guid="2F27D99D-2BC2-BA7D-020C-E3F271A30F53">
+        <File Id="fil_MQTTnet_dll" Source="$(var.AMX2.TargetDir)MQTTnet.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="cmp_pdfium_dll" Directory="INSTALLFOLDER" Guid="13CDABAF-E40F-9FF7-9CB6-50A74010165E">
+        <File Id="fil_pdfium_dll" Source="$(var.AMX2.TargetDir)pdfium.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="cmp_SkiaSharp_dll" Directory="INSTALLFOLDER" Guid="F6F79122-EB5A-ADA8-FD5A-375E49BCF1A8">
+        <File Id="fil_SkiaSharp_dll" Source="$(var.AMX2.TargetDir)SkiaSharp.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="cmp_SQLitePCLRaw_batteries_v2_dll" Directory="INSTALLFOLDER" Guid="6DF6DE75-E8F9-5EB9-C6ED-54FA3F471AAF">
+        <File Id="fil_SQLitePCLRaw_batteries_v2_dll" Source="$(var.AMX2.TargetDir)SQLitePCLRaw.batteries_v2.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="cmp_SQLitePCLRaw_core_dll" Directory="INSTALLFOLDER" Guid="12AFA5CD-AE7B-DC72-0919-5ACBE2C2BD8C">
+        <File Id="fil_SQLitePCLRaw_core_dll" Source="$(var.AMX2.TargetDir)SQLitePCLRaw.core.dll" KeyPath="yes" />
+      </Component>
+      <Component Id="cmp_SQLitePCLRaw_provider_e_sqlcipher_dll" Directory="INSTALLFOLDER" Guid="FAE44DB3-A8B9-12CB-FA19-1DFB872F91BC">
+        <File Id="fil_SQLitePCLRaw_provider_e_sqlcipher_dll" Source="$(var.AMX2.TargetDir)SQLitePCLRaw.provider.e_sqlcipher.dll" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

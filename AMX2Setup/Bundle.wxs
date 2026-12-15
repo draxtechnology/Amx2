@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+
+  <!-- Version binds to the MSI's, so only AMX2Msi\Product.wxs is ever bumped. -->
+  <Bundle Name="AMX2"
+          Version="!(bind.packageVersion.AMX2Msi)"
+          Manufacturer="Drax Technology"
+          UpgradeCode="53EA3351-88D3-49D7-906B-7AA8B4B7A606"
+          IconSourceFile="..\AMX2\Icons\DT-small.ico">
+
+    <BootstrapperApplication>
+      <bal:WixStandardBootstrapperApplication Theme="hyperlinkLicense"
+                                               LicenseUrl=""
+                                               ShowVersion="yes" />
+    </BootstrapperApplication>
+
+    <!--
+      Registry key is present when any version of Windows Desktop Runtime (x64) is installed.
+      On a clean machine this key will be absent and .NET 10 will be installed.
+    -->
+    <util:RegistrySearch Id="SearchNetDesktop10"
+                         Root="HKLM"
+                         Key="SOFTWARE\dotnet\Setup\InstalledVersions\x64\sharedfx\Microsoft.WindowsDesktop.App"
+                         Variable="NetDesktop10Present"
+                         Result="exists" />
+
+    <!-- Optional install folder:  AMX2Setup.exe /quiet InstallFolder="D:\AMX2"
+         Empty (the default) leaves the MSI's own C:\AMX2 in charge. -->
+    <Variable Name="InstallFolder" Type="string" Value="" bal:Overridable="yes" />
+
+    <Chain>
+      <!--
+        .NET 10 Desktop Runtime, installed silently only when missing.  The same
+        file the Drax client's and the service's bootstrappers embed.
+
+        REQUIRED BEFORE BUILDING:
+          1. Go to https://dotnet.microsoft.com/download/dotnet/10.0
+          2. Download the Windows x64 installer under ".NET Desktop Runtime 10.x.x"
+          3. Place it in this folder (AMX2Setup\).  Microsoft's own filename
+             already matches SourceFile below.
+        To move to a newer patch, replace the file, update SourceFile, rebuild.
+      -->
+      <ExePackage Id="NetDesktopRuntime10"
+                  SourceFile="windowsdesktop-runtime-10.0.9-win-x64.exe"
+                  DetectCondition="NetDesktop10Present"
+                  InstallArguments="/install /quiet /norestart"
+                  RepairArguments="/repair /quiet /norestart"
+                  UninstallArguments="/uninstall /quiet /norestart"
+                  Permanent="yes" />
+
+      <MsiPackage Id="AMX2Msi" SourceFile="$(var.AMX2Msi.TargetPath)">
+        <MsiProperty Name="INSTALLFOLDER" Value="[InstallFolder]"
+                     Condition="InstallFolder &lt;&gt; &quot;&quot;" />
+      </MsiPackage>
+    </Chain>
+  </Bundle>
+
+</Wix>

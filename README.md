@@ -1,4 +1,48 @@
-# AMX Events — native Windows Forms version of the DraxView POC
+# AMX2
+
+AMX2 is the Drax Technology alarm desk: live events, history, floor plans (DWG,
+PDF, AMX backup import), alarm sounds and panel controls over MQTT.  It was first
+built as a proof of concept called AmxEventsFormPoc; it was renamed AMX2 in
+December 2026 (namespaces, assembly, folders, window titles and the repository).
+
+## Installing
+
+`AMX2.sln` holds the app and its installer, built with WiX 7 like the Drax client's
+(Visual Studio needs the HeatWave extension to open the installer projects;
+`dotnet build` needs nothing extra):
+
+- **AMX2Msi** makes `AMX2Setup.msi`: installs to `C:\AMX2` (change it with
+  `INSTALLFOLDER="D:\AMX2"`), Start Menu shortcut under Drax.  The MQTT settings
+  file (`appsettings.json`) is never overwritten by an upgrade.
+- **AMX2Setup** makes `AMX2Setup.exe`: the MSI plus the .NET 10 Desktop Runtime,
+  installed silently only when missing.  Put Microsoft's
+  `windowsdesktop-runtime-10.0.x-win-x64.exe` in `AMX2Setup\` first (not committed;
+  the same file as the Drax client's installer uses).
+
+```
+dotnet build AMX2Setup\AMX2Setup.wixproj -c Release
+```
+
+Every pushed change bumps `Version`/`FileVersion` in `AMX2\AMX2.csproj` (1.0.N /
+1.0.0.N) and `Version` in `AMX2Msi\Product.wxs` (1.0.N) together, or the MSI won't
+upgrade.  After adding or removing a NuGet package, run
+`AMX2Msi\Regenerate-Files.ps1` (after a Release build) to refresh `Files.wxs`.
+
+`publish.cmd` still makes a single self-contained `AMX2.exe` for a quick copy to
+another PC with nothing installed.
+
+## Where it keeps its data
+
+Per Windows user, in `%LOCALAPPDATA%\AMX2` (events.db, theme, crash log, AMX
+imports, site files).  The first start of AMX2 moves an earlier
+`%LOCALAPPDATA%\AmxEventsFormPoc` folder across and points the floor plans at the
+new place, so nothing is lost.
+
+---
+
+## History: the AmxEventsFormPoc notes
+
+### AMX Events — native Windows Forms version of the DraxView POC
 
 A native WinForms port of the Events screen from your uploaded `DraxView`
 proof of concept (the Blazor web app) — same fields, same filter/active-only/
@@ -305,7 +349,7 @@ This is built the way Visual Studio itself builds a form — `MainForm.cs` (the
 logic) is split from `MainForm.Designer.cs` (every control's type, position,
 and properties) — so the visual designer can read and edit it:
 
-1. Open `AmxEventsFormPoc.sln` in Visual Studio.
+1. Open `AMX2.sln` in Visual Studio.
 2. In Solution Explorer, double-click `MainForm.cs` (not `MainForm.Designer.cs`
    directly) — this opens the **visual design surface**, not code.
 3. Every label, the filter box, the checkbox, and — usefully — **each grid
@@ -340,14 +384,14 @@ the matching property name. No other code needs to change.
 
 ## How to run it
 
-In Visual Studio: open `AmxEventsFormPoc.sln`, make sure the ".NET desktop
+In Visual Studio: open `AMX2.sln`, make sure the ".NET desktop
 development" workload is installed, and press F5.
 
 From the command line:
 
 ```
 dotnet restore
-dotnet run --project AmxEventsFormPoc
+dotnet run --project AMX2
 ```
 
 ## Building a standalone .exe
@@ -355,11 +399,11 @@ dotnet run --project AmxEventsFormPoc
 Double-click `publish.cmd` in the repo folder, or run
 
 ```
-dotnet publish AmxEventsFormPoc -c Release
+dotnet publish AMX2 -c Release
 ```
 
 (Publish in Visual Studio works too, unless an old publish profile overrides it).  The csproj makes publishing produce ONE
-`AmxEventsFormPoc.exe` with .NET built in: copy it to any 64-bit Windows PC
+`AMX2.exe` with .NET built in: copy it to any 64-bit Windows PC
 and double-click it, nothing to install.  The icons and a default
 `appsettings.json` travel inside it.  To point it at a different broker,
 put an `appsettings.json` next to the exe; that one wins.
@@ -376,7 +420,7 @@ On the other PC, run the exe and use **Plan > Import site from a file...**
 (open to anyone while the PC has no accounts yet; otherwise an Engineer).
 The app restarts and opens on the imported site, with the site's own
 accounts.  Whatever was there before is kept in a `Before import ...` folder
-under `%LOCALAPPDATA%\AmxEventsFormPoc`, never deleted.
+under `%LOCALAPPDATA%\AMX2`, never deleted.
 
 ## Advanced device types by name
 

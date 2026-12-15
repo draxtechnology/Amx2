@@ -1,0 +1,34 @@
+<Project Sdk="WixToolset.Sdk/7.0.0">
+
+  <PropertyGroup>
+    <AcceptEula>wix7</AcceptEula>
+    <OutputName>AMX2Setup</OutputName>
+    <OutputType>Package</OutputType>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <SuppressIces>ICE57;ICE61</SuppressIces>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" Version="7.0.0" />
+    <PackageReference Include="WixToolset.Util.wixext" Version="7.0.0" />
+  </ItemGroup>
+
+  <!-- AMX2 is built from here rather than through a ProjectReference, as the Drax
+       client's installer does: Visual Studio's NuGet reports NU1201 for a
+       ProjectReference from a WiX project.  AMX2 always builds 64-bit (win-x64), so
+       its output sits under bin\<Configuration>\net10.0-windows\win-x64. -->
+  <PropertyGroup>
+    <AMX2Project>$(MSBuildProjectDirectory)\..\AMX2\AMX2.csproj</AMX2Project>
+    <AMX2TargetDir>$(MSBuildProjectDirectory)\..\AMX2\bin\$(Configuration)\net10.0-windows\win-x64\</AMX2TargetDir>
+    <DefineConstants>$(DefineConstants);AMX2.TargetDir=$(AMX2TargetDir)</DefineConstants>
+  </PropertyGroup>
+
+  <Target Name="BuildAMX2" BeforeTargets="CoreCompile">
+    <!-- Restore in its own evaluation (the unique property forces one), then build. -->
+    <MSBuild Projects="$(AMX2Project)" Targets="Restore"
+             Properties="Configuration=$(Configuration);Platform=AnyCPU;_AMX2Restore=$([System.Guid]::NewGuid())" />
+    <MSBuild Projects="$(AMX2Project)" Targets="Build"
+             Properties="Configuration=$(Configuration);Platform=AnyCPU" />
+  </Target>
+
+</Project>

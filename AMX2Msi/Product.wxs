@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+
+  <!-- Version: 1.0.N, bumped with AMX2.csproj's FileVersion 1.0.0.N on every pushed
+       change (an MSI won't upgrade over an equal version). -->
+  <Package Name="AMX2"
+           Manufacturer="Drax Technology"
+           Version="1.0.1"
+           UpgradeCode="9FE812F0-3AD9-48B3-8921-C6A82FF1AD72"
+           Scope="perMachine"
+           InstallerVersion="500">
+
+    <SummaryInformation Description="AMX2"
+                        Keywords="Installer,Drax,AMX2" />
+
+    <MajorUpgrade DowngradeErrorMessage="A later version of [ProductName] is already installed." />
+
+    <Media Id="1" Cabinet="files.cab" EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="AMX2.ico" SourceFile="..\AMX2\Icons\DT-small.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AMX2.ico" />
+
+    <Feature Id="Main" Title="AMX2" Level="1" AllowAbsent="no" AllowAdvertise="no">
+      <ComponentGroupRef Id="AMX2Components" />
+      <ComponentGroupRef Id="DependencyFiles" />
+      <ComponentRef Id="StartMenuShortcutComponent" />
+    </Feature>
+
+    <!-- Default install location: C:\AMX2\ (as the Drax client's C:\AMX1).
+         INSTALLFOLDER is a public property, so it can be changed:
+           msiexec /i AMX2Setup.msi INSTALLFOLDER="D:\AMX2"
+         or via the bundle EXE, AMX2Setup.exe InstallFolder="D:\AMX2".
+         AMX2 writes nothing here: its events, floor plans and settings are kept
+         per user in %LOCALAPPDATA%\AMX2, so they survive an upgrade or uninstall. -->
+    <DirectoryRef Id="TARGETDIR">
+      <Directory Id="INSTALLFOLDER" Name="AMX2">
+        <Directory Id="IconsFolder" Name="Icons" />
+      </Directory>
+    </DirectoryRef>
+
+    <!-- Start Menu folder: Drax (shared with the Drax client) -->
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="DraxStartMenu" Name="Drax" />
+    </StandardDirectory>
+
+    <ComponentGroup Id="AMX2Components" Directory="INSTALLFOLDER">
+      <Component Id="AMX2Exe" Guid="4DF9E6B4-4C74-4BC7-A0FD-BB424681F8C0">
+        <File Id="AMX2.exe" Source="$(var.AMX2.TargetDir)AMX2.exe" KeyPath="yes" />
+      </Component>
+      <!-- The MQTT broker settings: an engineer may edit them on site, so an
+           upgrade or repair never puts the installed copy back over theirs. -->
+      <Component Id="AMX2AppSettings" Guid="A843C11C-7C66-439D-BDDA-119D4BE44C22"
+                 NeverOverwrite="yes" Permanent="yes">
+        <File Id="appsettings.json" Source="$(var.AMX2.TargetDir)appsettings.json" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <Component Id="StartMenuShortcutComponent"
+               Directory="DraxStartMenu"
+               Guid="FFD2DAAC-C807-4623-9C09-627515446044">
+      <Shortcut Id="StartMenuShortcut"
+                Name="AMX2"
+                Description="AMX2"
+                Target="[INSTALLFOLDER]AMX2.exe"
+                WorkingDirectory="INSTALLFOLDER"
+                Icon="AMX2.ico" />
+      <RemoveFolder Id="RemoveDraxStartMenu" On="uninstall" />
+      <RegistryValue Root="HKCU"
+                     Key="Software\Drax\AMX2"
+                     Name="StartMenuShortcut"
+                     Type="integer"
+                     Value="1"
+                     KeyPath="yes" />
+    </Component>
+
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+  </Package>
+</Wix>
