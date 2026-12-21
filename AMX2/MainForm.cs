@@ -870,10 +870,14 @@ public partial class MainForm : Form
 
     private void acceptToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        if (eventsGrid.CurrentRow?.DataBoundItem is not DraxEventRow row) return;
+        if (eventsGrid.CurrentRow?.DataBoundItem is DraxEventRow row) AcceptEvent(row);
+    }
 
-        // Manual "Accept the Alarm": mark it accepted in the database (so it's on
-        // History from now on) and drop it off Current Events immediately.
+    // Manual "Accept the Alarm" (the list's menu, the text page's Accept button): mark
+    // it accepted in the database (so it's on History from now on) and drop it off
+    // Current Events immediately.
+    private void AcceptEvent(DraxEventRow row)
+    {
         Db(() => _repo.Accept(row.Id), "saving an accept");
         _allEvents.Remove(row);
         ApplyFilter();

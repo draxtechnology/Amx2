@@ -8,7 +8,8 @@ using AMX2.TextPages;
 
 namespace AMX2;
 
-// The text page: what to do about the event, as AMX's text pages say.  It sits
+// The text page: what to do about the event, on Mike's card (TextPageCard) or as
+// AMX's own page for the input.  It sits
 // beside the events list, or in a window of its own (on a desk with three screens:
 // events, plan and text page each on one), and shows the page for the event
 // selected in the list, else the newest event that has a page.
@@ -56,6 +57,17 @@ public partial class MainForm
         Controls.SetChildIndex(_textDock, 4);
 
         _textView.MoveRequested += ToggleTextWindow;
+        _textView.Card.PlanRequested += row =>
+        {
+            ShowPlanPage();
+            _planPage.ShowDevice(row.Node, row.Loop, row.Input);
+        };
+        _textView.Card.LogRequested += ShowHistoryPage;
+        _textView.Card.AcceptRequested += row =>
+        {
+            if (_allEvents.Contains(row)) AcceptEvent(row);
+            UpdateTextPage();
+        };
         _textView.HideRequested += () => SetTextPageShown(false);
         eventsGrid.SelectionChanged += (_, _) => UpdateTextPage();
 
@@ -99,18 +111,21 @@ public partial class MainForm
         UpdateTextPage();
     }
 
-    // The event whose page shows: the one selected in the list, else the newest with
-    // a page.
+    // The event whose page shows: the one selected in the list, else the newest for a
+    // device.
     private void UpdateTextPage()
     {
         if (!_textDock.Visible && _textWindow == null) return;
         DraxEventRow? row = eventsGrid.Visible && eventsGrid.SelectedRows.Count > 0
             ? eventsGrid.SelectedRows[0].DataBoundItem as DraxEventRow
             : null;
-        row ??= _allEvents.FirstOrDefault(e => _textPages?.PageFor(e) != null) ?? _allEvents.FirstOrDefault();
+        row ??= _allEvents.FirstOrDefault(e => e.InputType != DraxEventRow.NoInputType) ?? _allEvents.FirstOrDefault();
         _textShown = row;
-        _textView.ShowEvent(row, _textPages);
+        _textView.ShowEvent(row, _textPages, ActiveAlarms());
     }
+
+    // Fires and pre-alarms still on the list, for the card's footer.
+    private int ActiveAlarms() => _allEvents.Count(e => e.On && e.InputType is 0 or 2);
 
     private void SetTextPageShown(bool shown)
     {
@@ -152,7 +167,7 @@ public partial class MainForm
         if (_textEditor != null) { _textEditor.Activate(); return; }
         _textEditor = new TextPageEditor(_textPages, () => !_planPage.Access.HasAccounts || _planPage.Access.CanEdit,
                                          () => TextPagesFolder, _ => "");
-        _textEditor.Changed += set => { UseTextPages(set); _textView.ShowEvent(_textShown, set); };
+        _textEditor.Changed += set => { UseTextPages(set); _textView.ShowEvent(_textShown, set, ActiveAlarms()); };
         _textEditor.FormClosed += (_, _) => _textEditor = null;
         _textEditor.Show(this);
     }

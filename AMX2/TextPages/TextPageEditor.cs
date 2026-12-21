@@ -33,6 +33,8 @@ public sealed class TextPageEditor : Form
     private readonly RichTextBox _edit = new() { Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, AcceptsTab = true, DetectUrls = false };
     private readonly Panel _editFrame = new() { Dock = DockStyle.Fill, Padding = new Padding(12) };
     private readonly TextPageView _preview = new() { Dock = DockStyle.Fill };
+    private readonly TextBox _actions = new() { Dock = DockStyle.Fill, Multiline = true, AcceptsReturn = true, ScrollBars = ScrollBars.Vertical };
+    private readonly TextBox _procedure = new() { Dock = DockStyle.Fill, PlaceholderText = "A file or web address (optional)" };
     private readonly Label _status = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, ForeColor = Theme.Muted };
     private readonly Button _save = new() { Text = "Save", Width = 100, Dock = DockStyle.Right };
     private readonly System.Windows.Forms.Timer _previewTimer = new() { Interval = 250 };
@@ -97,6 +99,25 @@ public sealed class TextPageEditor : Form
         _editFrame.Controls.Add(_edit);
         split.Panel1.Controls.Add(_editFrame);
         split.Panel1.Controls.Add(new Label { Text = "Edit", Dock = DockStyle.Top, Height = 26, Font = new Font(Font, FontStyle.Bold), Padding = new Padding(4, 4, 0, 0) });
+        // Under the page: the card's required actions and site procedure.
+        var card = new TableLayoutPanel { Dock = DockStyle.Bottom, Height = 170, ColumnCount = 3, RowCount = 2, Padding = new Padding(4, 8, 4, 4) };
+        card.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 150));
+        card.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        card.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        card.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        card.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
+        card.Controls.Add(new Label { Text = "Required actions\n(one a line)", AutoSize = true, Font = new Font(Font, FontStyle.Bold), Margin = new Padding(0, 4, 6, 0) }, 0, 0);
+        card.Controls.Add(_actions, 1, 0);
+        card.SetColumnSpan(_actions, 2);
+        card.Controls.Add(new Label { Text = "Site procedure", AutoSize = true, Font = new Font(Font, FontStyle.Bold), Margin = new Padding(0, 10, 6, 0) }, 0, 1);
+        card.Controls.Add(_procedure, 1, 1);
+        var browse = Button("Browse...", BrowseProcedure, 100, editing: true);
+        card.Controls.Add(browse, 2, 1);
+        split.Panel1.Controls.Add(card);
+        _editing.Add(_actions);
+        _editing.Add(_procedure);
+        _actions.TextChanged += (_, _) => { if (_loading) return; _dirty = true; _previewTimer.Stop(); _previewTimer.Start(); };
+        _procedure.TextChanged += (_, _) => { if (_loading) return; _dirty = true; _previewTimer.Stop(); _previewTimer.Start(); };
         split.Panel2.Controls.Add(_preview);
         _preview.UseAsPreview();
         _preview.MoveRequested += ChooseSample;
@@ -169,6 +190,8 @@ public sealed class TextPageEditor : Form
         _page = page;
         _name.Text = page.Name;
         _uses.Text = page.Uses == 0 ? "No inputs use this page" : $"Used by {page.Uses:N0} inputs";
+        _actions.Text = string.Join(Environment.NewLine, page.Actions);
+        _procedure.Text = page.Procedure;
         var back = TextPageMerge.Colour(page.Back);
         _editFrame.BackColor = back;
         _edit.BackColor = back;
@@ -249,16 +272,23 @@ public sealed class TextPageEditor : Form
     private void RefreshPreview()
     {
         if (_page == null || _set == null) return;
-        var shown = new TextPage { Id = _page.Id, Name = _page.Name, Back = TextPageMerge.VbColour(_edit.BackColor) };
-        if (_sample == null)
+        var shown = new TextPage
         {
-            _preview.ShowPage(shown, CurrentRtf());
-            _preview.SetTitle("Preview: no input uses this page");
-            return;
-        }
-        var values = TextPageMerge.Values.For(_sample, _set, _deviceText(_sample));
-        _preview.ShowPage(shown, TextPageMerge.Merge(CurrentRtf(), values));
-        _preview.SetTitle($"Preview: {values.NodeName} {_sample.AmxRef}".Trim());
+            Id = _page.Id, Name = _page.Name, Back = TextPageMerge.VbColour(_edit.BackColor),
+            Actions = CurrentActions(), Procedure = _procedure.Text.Trim(),
+        };
+        var values = _sample == null ? null : TextPageMerge.Values.For(_sample, _set, _deviceText(_sample));
+        _preview.ShowPreview(shown, CurrentRtf(), _sample, values);
+        _preview.SetTitle(_sample == null ? "Preview: no input uses this page" : $"Preview: {values!.NodeName} {_sample.AmxRef}".Trim());
+    }
+
+    private List<string> CurrentActions() =>
+        _actions.Lines.Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
+
+    private void BrowseProcedure()
+    {
+        using var dlg = new OpenFileDialog { Title = "Site procedure", Filter = "Documents (*.pdf;*.docx;*.doc;*.htm;*.html)|*.pdf;*.docx;*.doc;*.htm;*.html|All files (*.*)|*.*" };
+        if (dlg.ShowDialog(this) == DialogResult.OK) _procedure.Text = dlg.FileName;
     }
 
     // A made-up event on an input that shows `page`, for the preview.
@@ -300,6 +330,8 @@ public sealed class TextPageEditor : Form
         _page.Name = name;
         _page.Rtf = CurrentRtf();
         _page.Back = TextPageMerge.VbColour(_edit.BackColor);
+        _page.Actions = CurrentActions();
+        _page.Procedure = _procedure.Text.Trim();
         try { _set.SavePages(); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -326,7 +358,7 @@ public sealed class TextPageEditor : Form
     private void NewPage()
     {
         if (_set == null || _page == null || !AskToSave()) return;
-        var page = new TextPage { Id = _set.NextId(), Name = "Copy of " + _page.Name, Rtf = _page.Rtf, Back = _page.Back };
+        var page = new TextPage { Id = _set.NextId(), Name = "Copy of " + _page.Name, Rtf = _page.Rtf, Back = _page.Back, Actions = new(_page.Actions), Procedure = _page.Procedure };
         _set.Pages.Add(page);
         try { _set.SavePages(); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { _status.Text = "Couldn’t save: " + ex.Message; }
         _page = null;

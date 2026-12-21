@@ -314,6 +314,19 @@ public sealed class FloorPlanPage : UserControl
         _ = GoToAlarmAsync(alarms[i]);
     }
 
+    // Shows the device at this AMX point on its floor, zoomed in with its slide-out, as
+    // the text page's View floor plan button asks.  False if it isn't on a plan.
+    public bool ShowDevice(int node, int loop, int input)
+    {
+        if (!_byAmxPoint.TryGetValue((node, loop, input), out var device) || !_placed.TryGetValue(device.Key, out var placed))
+        {
+            SetStatus($"N{node} L{loop} D{input} isn’t on a plan yet.");
+            return false;
+        }
+        _ = FollowAlarmAsync(device.Key, placed);
+        return true;
+    }
+
     private async Task GoToAlarmAsync(string key)
     {
         _alarmShownKey = key;

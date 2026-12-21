@@ -18,6 +18,14 @@ public sealed class TextPage
     public string Rtf { get; set; } = "";
     public int Back { get; set; }
 
+    // What the operator should do, one line each, shown on the card (TextPageCard).
+    // Written once for the page, so every input on it shares them.  Empty: the card
+    // shows the plain default.  Not in AMX: added in AMX2's editor.
+    public List<string> Actions { get; set; } = new();
+
+    // The site procedure the card links to: a file or a web address.  Optional.
+    public string Procedure { get; set; } = "";
+
     // How many inputs show this page, as an alarm or a reset page (not saved).
     [System.Text.Json.Serialization.JsonIgnore] public int Uses { get; set; }
 
