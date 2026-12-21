@@ -15,8 +15,8 @@
     <ApplicationIcon>Icons\DT-small.ico</ApplicationIcon>
     <!-- Bump both together with every pushed change, and AMX2Msi\Product.wxs to 1.0.N
          (file 1.0.0.N, installer 1.0.N, as the service and the Drax client). -->
-    <Version>1.0.2</Version>
-    <FileVersion>1.0.0.2</FileVersion>
+    <Version>1.0.3</Version>
+    <FileVersion>1.0.0.3</FileVersion>
 <ApplicationHighDpiMode>SystemAware</ApplicationHighDpiMode>
     <!-- Always 64-bit Windows, for builds as well as publishing: Visual Studio builds
          first and then publishes from that build, so the two have to agree or

@@ -235,6 +235,7 @@ public partial class MainForm : Form
         Controls.SetChildIndex(pnlToolbar, 3);
         Controls.SetChildIndex(pnlStatus, 4);
         Controls.SetChildIndex(pnlFooter, 5);
+        BuildTextPages();
 
         InstallLowLevelKeyboardHook();
 
@@ -523,13 +524,12 @@ public partial class MainForm : Form
             Text = "Floor plan",
             Icon = Icon,
             TopMost = true,
-            StartPosition = FormStartPosition.Manual,
             Size = new Size(1400, 900),
         };
-        // Open it on another screen when there is one.
-        var here = Screen.FromControl(this);
-        var other = Screen.AllScreens.FirstOrDefault(sc => !sc.Equals(here));
-        _planWindow.Location = (other ?? here).WorkingArea.Location + new Size(40, 40);
+        // Where it was left on this PC, else on a screen the main window and the text
+        // page aren't on.
+        WindowPlacement.Restore(_planWindow, PlanWindowName, WindowPlacement.FreeScreen(this, _textWindow));
+        _planWindow.FormClosing += (_, _) => WindowPlacement.Remember(_planWindow!, PlanWindowName);
         _planPage.Visible = true;
         _planPage.IsUndocked = true;
         _planWindow.Controls.Add(_planPage);
@@ -769,6 +769,7 @@ public partial class MainForm : Form
         _visibleEvents.ResetBindings();
 
         UpdateStatusBar();
+        UpdateTextPage();
     }
 
     private void UpdateStatusBar()

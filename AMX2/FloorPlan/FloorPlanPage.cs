@@ -25,6 +25,8 @@ public sealed class FloorPlanPage : UserControl
     public event Action<DraxEventRow>? TestEvent;
     // A site has been unpacked for import; the host restarts the app to swap it in.
     public event Action? RestartRequested;
+    // An AMX backup was imported (Plan > Import AMX backup): the host takes its text pages too.
+    public event Action<string>? AmxBackupImported;
 
     // Test alarms carry this as their panel, so they are easy to tell apart and to clear.
     public const string TestPanel = "Test";
@@ -1984,6 +1986,7 @@ public sealed class FloorPlanPage : UserControl
         await ShowFloorAsync(first);
         SetStatus($"Imported {Path.GetFileName(path)}: {added} floors added" + (reused > 0 ? $", {reused} updated" : "") +
                   $", {placements.Count:N0} devices placed as laid out at {scale:P0} screen scaling, with AMX’s own symbols ({symbolCount} of them) and {linkCount} buttons and links.");
+        AmxBackupImported?.Invoke(path);
     }
 
     // -------------------------------------------------------------- placement
