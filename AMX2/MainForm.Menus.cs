@@ -4,8 +4,8 @@ namespace AMX2;
 
 // The menu bar, laid out like a standard Windows application:
 //   File    Log off, Demo >, Exit
-//   View    Events, History, Plan (the same as the toolbar buttons), Theme >
-//   Tools   Alarm sounds..., Service reports >
+//   View    Events, History, Plan (the same as the toolbar buttons), Text page, Theme >
+//   Tools   Alarm sounds..., Text pages..., Service reports >
 //   Help    About
 // The designer still holds AMX's original menus (Main Menu, Smart, Management,
 // Engineer, Window); this renames and regroups them in code so the designer file
@@ -31,6 +31,9 @@ public partial class MainForm
         view.DropDownItems.Add("&Events", null, (_, _) => ShowEventsPage());
         view.DropDownItems.Add("&History", null, (_, _) => ShowHistoryPage());
         view.DropDownItems.Add("&Plan", null, (_, _) => ShowPlanPage());
+        var textPage = new ToolStripMenuItem("&Text page", null, (_, _) => SetTextPageShown(!(_textDock.Visible || _textWindow != null)));
+        view.DropDownItems.Add(textPage);
+        view.DropDownOpening += (_, _) => textPage.Checked = _textDock.Visible || _textWindow != null;
         view.DropDownItems.Add(new ToolStripSeparator());
         view.DropDownItems.Add(ThemeMenu());
         menuStrip1.Items.Insert(menuStrip1.Items.IndexOf(mainMenuToolStripMenuItem) + 1, view);
@@ -43,6 +46,7 @@ public partial class MainForm
         contractCompletionReportToolStripMenuItem.Text = "&Contract completion report";
         smartToolStripMenuItem.DropDownItems.Remove(serviceReportsToolStripMenuItem);
         engineerToolStripMenuItem.DropDownItems.Add(serviceReportsToolStripMenuItem);
+        engineerToolStripMenuItem.DropDownItems.Insert(1, new ToolStripMenuItem("&Text pages...", null, (_, _) => OpenTextPageEditor()));
         smartToolStripMenuItem.Visible = false;
 
         // Nothing in these yet.

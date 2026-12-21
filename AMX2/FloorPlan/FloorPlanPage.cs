@@ -25,6 +25,8 @@ public sealed class FloorPlanPage : UserControl
     public event Action<DraxEventRow>? TestEvent;
     // A site has been unpacked for import; the host restarts the app to swap it in.
     public event Action? RestartRequested;
+    // An AMX backup was imported (Plan > Import AMX backup): the host takes its text pages too.
+    public event Action<string>? AmxBackupImported;
 
     // Test alarms carry this as their panel, so they are easy to tell apart and to clear.
     public const string TestPanel = "Test";
@@ -310,6 +312,19 @@ public sealed class FloorPlanPage : UserControl
         int i = _alarmShownKey == null ? -1 : alarms.IndexOf(_alarmShownKey);
         i = i < 0 ? 0 : (i + step + alarms.Count) % alarms.Count;
         _ = GoToAlarmAsync(alarms[i]);
+    }
+
+    // Shows the device at this AMX point on its floor, zoomed in with its slide-out, as
+    // the text page's View floor plan button asks.  False if it isn't on a plan.
+    public bool ShowDevice(int node, int loop, int input)
+    {
+        if (!_byAmxPoint.TryGetValue((node, loop, input), out var device) || !_placed.TryGetValue(device.Key, out var placed))
+        {
+            SetStatus($"N{node} L{loop} D{input} isn’t on a plan yet.");
+            return false;
+        }
+        _ = FollowAlarmAsync(device.Key, placed);
+        return true;
     }
 
     private async Task GoToAlarmAsync(string key)
@@ -1984,6 +1999,7 @@ public sealed class FloorPlanPage : UserControl
         await ShowFloorAsync(first);
         SetStatus($"Imported {Path.GetFileName(path)}: {added} floors added" + (reused > 0 ? $", {reused} updated" : "") +
                   $", {placements.Count:N0} devices placed as laid out at {scale:P0} screen scaling, with AMX’s own symbols ({symbolCount} of them) and {linkCount} buttons and links.");
+        AmxBackupImported?.Invoke(path);
     }
 
     // -------------------------------------------------------------- placement
