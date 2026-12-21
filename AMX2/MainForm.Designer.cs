@@ -148,7 +148,7 @@ partial class MainForm
         // 
         // btVideo
         // 
-        btVideo.Font = new Font("Segoe UI", 7F, FontStyle.Regular, GraphicsUnit.Point, 0);
+        btVideo.Font = new Font("Segoe UI", 7F);
         btVideo.Image = (Image)resources.GetObject("btVideo.Image");
         btVideo.Location = new Point(235, 9);
         btVideo.Name = "btVideo";

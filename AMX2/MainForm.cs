@@ -235,6 +235,7 @@ public partial class MainForm : Form
         Controls.SetChildIndex(pnlToolbar, 3);
         Controls.SetChildIndex(pnlStatus, 4);
         Controls.SetChildIndex(pnlFooter, 5);
+        pnlStatus.Controls.SetChildIndex(btVideo, pnlStatus.Controls.GetChildIndex(btPlan) + 1);
 
         InstallLowLevelKeyboardHook();
 
