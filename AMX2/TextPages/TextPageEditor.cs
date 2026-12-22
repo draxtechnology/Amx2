@@ -11,11 +11,16 @@ using AMX2.Models;
 
 namespace AMX2.TextPages;
 
-// Tools > Text pages: the site's pages, one at a time.  Fields are named buttons
+// The Text pages page (the toolbar's Text pages, or Engineer > Text pages): lives inside
+// MainForm like the Plan page, and can be undocked into a window of its own.  The
+// site's pages, one at a time.  Fields are named buttons
 // rather than AMX's SF codes, and drop in as «Node name» chips; the preview beside
 // the page fills it in for an input that uses it, as the operator will see it.
 // A page is shared by every input that shows it, so a change is made once.
-public sealed class TextPageEditor : Form
+// Laid out in code: DesignerCategory stops Visual Studio opening it in the Designer,
+// which would add code that doesn't belong here.
+[System.ComponentModel.DesignerCategory("Code")]
+public sealed class TextPageEditor : UserControl
 {
     private TextPageSet? _set;
     private readonly Func<bool> _canEdit;
@@ -55,21 +60,18 @@ public sealed class TextPageEditor : Form
     private readonly List<Control> _editing = new();
 
     private TextPage? _page;
-    private bool _dirty, _loading;
+    private bool _dirty, _loading, _loaded;
     private DraxEventRow? _sample;
 
     public event Action<TextPageSet>? Changed;
+    public event Action? UndockRequested;
+    private readonly Button _undock = new() { Text = "Undock", Dock = DockStyle.Right, Width = 90 };
 
     public TextPageEditor(TextPageSet? set, Func<bool> canEdit, Func<string> folder, Func<DraxEventRow, string> deviceText)
     {
         _set = set; _canEdit = canEdit; _folder = folder; _deviceText = deviceText;
-        Text = "Text pages";
-        TopMost = true;
-        StartPosition = FormStartPosition.CenterScreen;
-        Size = new Size(1500, 900);
-        MinimumSize = new Size(900, 600);
+        Dock = DockStyle.Fill;
         Font = new Font("Segoe UI", 9.5f);
-        KeyPreview = true;
 
         // Left: the pages.
         var left = new Panel { Dock = DockStyle.Left, Width = 360, Padding = new Padding(10), BackColor = Theme.SidePanel };
@@ -87,7 +89,11 @@ public sealed class TextPageEditor : Form
         left.Controls.Add(_list); left.Controls.Add(gap); left.Controls.Add(_search); left.Controls.Add(leftButtons);
 
         // Top: name, fields, formatting.
-        var head = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 40, WrapContents = false, Padding = new Padding(8, 8, 8, 0) };
+        var head = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Padding = new Padding(8, 8, 8, 0) };
+        var top = new Panel { Dock = DockStyle.Top, Height = 40, Padding = new Padding(0, 4, 8, 2) };
+        _undock.Click += (_, _) => UndockRequested?.Invoke();
+        top.Controls.Add(head);
+        top.Controls.Add(_undock);
         head.Controls.Add(new Label { Text = "Page", AutoSize = true, Margin = new Padding(0, 6, 6, 0), Font = new Font(Font, FontStyle.Bold) });
         head.Controls.Add(_name);
         head.Controls.Add(_uses);
@@ -154,13 +160,39 @@ public sealed class TextPageEditor : Form
         Controls.Add(split);
         Controls.Add(_format);
         Controls.Add(_fields);
-        Controls.Add(head);
+        Controls.Add(top);
         Controls.Add(foot);
         Controls.Add(left);
         _editing.AddRange(_fields.Controls.OfType<Button>());
 
-        Shown += (_, _) => { split.SplitterDistance = split.Width / 2; FillList(); ApplyAccess(); };
-        FormClosing += (_, e) => { if (!AskToSave()) e.Cancel = true; };
+        // The page starts hidden at a token size, so the split is set the first time it is
+        // shown at a real size.
+        bool splitSet = false;
+        void SetSplit()
+        {
+            if (splitSet || !Visible || split.Width < 300) return;
+            split.SplitterDistance = split.Width / 2;
+            splitSet = true;
+        }
+        VisibleChanged += (_, _) => SetSplit();
+        split.SizeChanged += (_, _) => SetSplit();
+        // The first time it is shown.
+        Load += (_, _) => { _loaded = true; FillList(); ApplyAccess(); ShowFont(); };
+    }
+
+    public void SetUndocked(bool undocked) => _undock.Text = undocked ? "Dock" : "Undock";
+
+    // The site's pages have been replaced elsewhere (Plan > Import AMX backup): show the
+    // new ones, so a save here can't put the old ones back.
+    public void UsePages(TextPageSet set)
+    {
+        if (ReferenceEquals(set, _set)) return;
+        _set = set;
+        _page = null;
+        _dirty = false;
+        if (!_loaded) return;
+        CloseText();
+        FillList();
     }
 
     // ------------------------------------------------------------- list
@@ -234,11 +266,6 @@ public sealed class TextPageEditor : Form
         _edit.ZoomFactor = Math.Clamp(_edit.ClientSize.Width / 1000f, 0.2f, 4f);
     }
 
-    private void InitializeComponent()
-    {
-
-    }
-
     // Highlights every «chip» so the fields stand out from the text round them.  The
     // highlight alone: it comes off again on save (TextPageMerge.FromChips).
     private void StyleChips()
@@ -306,8 +333,6 @@ public sealed class TextPageEditor : Form
         Wire(_fontName, SetFontName);
         Wire(_fontSize, SetFontSize);
         _edit.SelectionChanged += (_, _) => { if (!_loading) ShowFont(); };
-        Shown += (_, _) => ShowFont();
-        FormClosed += (_, _) => { foreach (var f in _listFonts.Values) f?.Dispose(); _listFonts.Clear(); };
     }
 
     // Each font's name in the font itself.
@@ -509,13 +534,25 @@ public sealed class TextPageEditor : Form
         Changed?.Invoke(_set);
     }
 
-    // False if the user cancelled.
-    private bool AskToSave()
+    // False if the user cancelled.  Also asked as the app closes.
+    public bool AskToSave()
     {
         if (!_dirty || _page == null) return true;
+        // Logged off part way through (it happens by itself after a while).
+        if (!_canEdit())
+        {
+            if (MessageBox.Show(this, $"The changes to {_page.Name} aren’t saved, and only an Engineer can save them.\n\nOK loses the changes.  Cancel goes back, so you can log on and save them.",
+                    "Text pages", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.OK) return false;
+            _dirty = false;
+            return true;
+        }
         var answer = MessageBox.Show(this, $"Save the changes to {_page.Name}?", "Text pages", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
         if (answer == DialogResult.Cancel) return false;
-        if (answer == DialogResult.Yes) Save();
+        if (answer == DialogResult.Yes)
+        {
+            Save();
+            if (_dirty) return false;   // it couldn't be saved: the reason is at the bottom of the page
+        }
         _dirty = false;
         return true;
     }
@@ -687,12 +724,16 @@ public sealed class TextPageEditor : Form
 
     // ------------------------------------------------------------- bits
 
-    private void ApplyAccess()
+    private const string LogOnFirst = "Log on as an Engineer (the Logon button) to change the pages.";
+
+    // Called again whenever someone logs on or off.
+    public void ApplyAccess()
     {
         bool can = _canEdit();
         foreach (var c in _editing) c.Enabled = can;
         _edit.ReadOnly = !can;
-        if (!can) _status.Text = "Log on as an Engineer (the Logon button) to change the pages.";
+        if (!can) _status.Text = LogOnFirst;
+        else if (_status.Text == LogOnFirst) _status.Text = _dirty ? "The changes to this page aren’t saved yet." : "";
     }
 
     private Button Button(string text, Action click, int width, bool editing = false)
@@ -747,9 +788,20 @@ public sealed class TextPageEditor : Form
         return dlg.ShowDialog(this) == DialogResult.OK ? box.Text : null;
     }
 
-    protected override void OnKeyDown(KeyEventArgs e)
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
-        if (e.Control && e.KeyCode == Keys.S) { Save(); e.Handled = true; }
-        base.OnKeyDown(e);
+        if (keyData == (Keys.Control | Keys.S)) { Save(); return true; }
+        return base.ProcessCmdKey(ref msg, keyData);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _previewTimer.Dispose();
+            foreach (var f in _listFonts.Values) f?.Dispose();
+            _listFonts.Clear();
+        }
+        base.Dispose(disposing);
     }
 }

@@ -100,6 +100,9 @@
     <None Update="Icons\Plan.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <None Update="Icons\TextPages.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
     <None Update="Icons\Video.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>

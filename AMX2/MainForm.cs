@@ -561,6 +561,7 @@ public partial class MainForm : Form
     private void ShowPlanPage()
     {
         if (_planWindow != null) { _planWindow.Activate(); return; }
+        LeaveTextPagesPage();
         eventsGrid.Visible = false;
         pnlHistoryPage.Visible = false;
         _planPage.Visible = true;
@@ -608,6 +609,7 @@ public partial class MainForm : Form
 
     private void ShowHistoryPage()
     {
+        LeaveTextPagesPage();
         if (_planWindow == null) _planPage.Visible = false;
         eventsGrid.Visible = false;
         pnlHistoryPage.Visible = true;
@@ -617,6 +619,7 @@ public partial class MainForm : Form
 
     private void ShowEventsPage()
     {
+        LeaveTextPagesPage();
         if (_planWindow == null) _planPage.Visible = false;
         pnlHistoryPage.Visible = false;
         eventsGrid.Visible = true;
