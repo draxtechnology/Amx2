@@ -436,6 +436,7 @@ public partial class MainForm : Form
             bmp.MakeTransparent(Color.White);
             btLogon.Image = bmp;
             engineerToolStripMenuItem.Visible = true;
+            managementToolStripMenuItem.Visible = true;
         }
         else
         {
@@ -443,6 +444,7 @@ public partial class MainForm : Form
             bmp.MakeTransparent(Color.White);
             btLogon.Image = bmp;
             engineerToolStripMenuItem.Visible = false;
+            managementToolStripMenuItem.Visible = false;
         }
         _logonTip.SetToolTip(btLogon, user != null
             ? $"{user.Name} ({user.Role}) is logged on.  Logs off automatically after {access.IdleLogOff.TotalMinutes:0} minutes without use"

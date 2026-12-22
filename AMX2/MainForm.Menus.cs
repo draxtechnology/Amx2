@@ -39,14 +39,12 @@ public partial class MainForm
         // Tools: what was Engineer (Alarm sounds...) and Smart (Service reports).
         engineerToolStripMenuItem.Text = "&Engineer";
         engineerToolStripMenuItem.Visible = false;
-        menuStrip1.Items.Remove(engineerToolStripMenuItem);
-        menuStrip1.Items.Insert(menuStrip1.Items.IndexOf(view) + 1, engineerToolStripMenuItem);
+        managementToolStripMenuItem.Visible = false;
         smartToolStripMenuItem.DropDownItems.Remove(serviceReportsToolStripMenuItem);
         engineerToolStripMenuItem.DropDownItems.Insert(1, new ToolStripMenuItem("&Text pages...", null, (_, _) => OpenTextPageEditor()));
         smartToolStripMenuItem.Visible = false;
 
         // Nothing in these yet.
-        managementToolStripMenuItem.Visible = false;
         windowToolStripMenuItem.Visible = false;
     }
 

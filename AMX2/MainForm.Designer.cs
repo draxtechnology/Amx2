@@ -55,6 +55,7 @@ partial class MainForm
         contextMenuStrip1 = new ContextMenuStrip(components);
         acceptToolStripMenuItem = new ToolStripMenuItem();
         clearTheAlarmToolStripMenuItem = new ToolStripMenuItem();
+        acceptAllEventsToolStripMenuItem = new ToolStripMenuItem();
         pnlStatus.SuspendLayout();
         menuStrip1.SuspendLayout();
         pnlToolbar.SuspendLayout();
@@ -219,7 +220,7 @@ partial class MainForm
         // logOffToolStripMenuItem
         // 
         logOffToolStripMenuItem.Name = "logOffToolStripMenuItem";
-        logOffToolStripMenuItem.Size = new Size(180, 22);
+        logOffToolStripMenuItem.Size = new Size(114, 22);
         logOffToolStripMenuItem.Text = "Log Off";
         // 
         // smartToolStripMenuItem
@@ -244,6 +245,7 @@ partial class MainForm
         // 
         // managementToolStripMenuItem
         // 
+        managementToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { acceptAllEventsToolStripMenuItem });
         managementToolStripMenuItem.Name = "managementToolStripMenuItem";
         managementToolStripMenuItem.Size = new Size(90, 20);
         managementToolStripMenuItem.Text = "&Management";
@@ -258,7 +260,7 @@ partial class MainForm
         // shutDownToolStripMenuItem
         // 
         shutDownToolStripMenuItem.Name = "shutDownToolStripMenuItem";
-        shutDownToolStripMenuItem.Size = new Size(143, 22);
+        shutDownToolStripMenuItem.Size = new Size(180, 22);
         shutDownToolStripMenuItem.Text = "&End Program";
         shutDownToolStripMenuItem.Click += shutDownToolStripMenuItem_Click;
         // 
@@ -361,6 +363,12 @@ partial class MainForm
         clearTheAlarmToolStripMenuItem.Text = "Clear the Alarm";
         clearTheAlarmToolStripMenuItem.Click += clearTheAlarmToolStripMenuItem_Click;
         // 
+        // acceptAllEventsToolStripMenuItem
+        // 
+        acceptAllEventsToolStripMenuItem.Name = "acceptAllEventsToolStripMenuItem";
+        acceptAllEventsToolStripMenuItem.Size = new Size(180, 22);
+        acceptAllEventsToolStripMenuItem.Text = "Accept All Events";
+        // 
         // MainForm
         // 
         ClientSize = new Size(1500, 832);
@@ -422,6 +430,7 @@ partial class MainForm
     private Button btVideo;
     private Button btLogon;
     private ToolStripMenuItem shutDownToolStripMenuItem;
+    private ToolStripMenuItem acceptAllEventsToolStripMenuItem;
     // The six DataGridViewTextBoxColumn fields (colDate, colTime, colType, colAmxRef,
     // colInputType, colText) used to be declared here too. They're now declared and
     // built entirely in MainForm.cs's ConfigureEventsGridColumns() instead — see the
