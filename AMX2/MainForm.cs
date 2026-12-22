@@ -172,13 +172,25 @@ public partial class MainForm : Form
         btHistory.FlatAppearance.MouseOverBackColor = Theme.ButtonHover;
         btHistory.FlatAppearance.MouseDownBackColor = Theme.ButtonDown;
 
+        bmp = IconImage("Logon.png");
+        bmp.MakeTransparent(Color.White);
+        btLogon.Image = bmp;
+        btLogon.FlatStyle = FlatStyle.Flat;
+        btLogon.FlatAppearance.BorderSize = 0;
+        btLogon.BackColor = Color.Transparent;
+        btLogon.Text = "\nLogon";
+        btLogon.TextAlign = ContentAlignment.BottomCenter;
+        btLogon.TextImageRelation = TextImageRelation.ImageAboveText;
+        btLogon.FlatAppearance.MouseOverBackColor = Theme.ButtonHover;
+        btLogon.FlatAppearance.MouseDownBackColor = Theme.ButtonDown;
+
         bmp = IconImage("Video.png");
         bmp.MakeTransparent(Color.White);
         btVideo.Image = bmp;
         btVideo.FlatStyle = FlatStyle.Flat;
         btVideo.FlatAppearance.BorderSize = 0;
         btVideo.BackColor = Color.Transparent;
-        btVideo.Text = "\nView Video";
+        btVideo.Text = "\nVideo";
         btVideo.TextAlign = ContentAlignment.BottomCenter;
         btVideo.TextImageRelation = TextImageRelation.ImageAboveText;
         btVideo.FlatAppearance.MouseOverBackColor = Theme.ButtonHover;
@@ -236,6 +248,8 @@ public partial class MainForm : Form
         Controls.SetChildIndex(pnlStatus, 4);
         Controls.SetChildIndex(pnlFooter, 5);
         pnlStatus.Controls.SetChildIndex(btVideo, pnlStatus.Controls.GetChildIndex(btPlan) + 1);
+        pnlStatus.Controls.SetChildIndex(btLogon, pnlStatus.Controls.GetChildIndex(btVideo) + 1);
+
         BuildTextPages();
 
         InstallLowLevelKeyboardHook();
@@ -376,6 +390,7 @@ public partial class MainForm : Form
         OpenDatabases();
         _planPage = new FloorPlanPage(_planRepo) { Visible = false };
         BuildAlarmSounds();
+        BuildLogon();
         _planPage.UndockRequested += TogglePlanWindow;
         _planPage.AlarmShown += () => { if (_planWindow == null) ShowPlanPage(); else _planWindow.Activate(); };
         _planPage.TestEvent += OnMqttEventReceived;
@@ -393,6 +408,49 @@ public partial class MainForm : Form
         };
     }
 
+    // The Logon button in the top bar: one log on for the whole app (floor plan changes,
+    // accounts, alarm sounds).  The accounts themselves are the plan page's PlanAccess.
+    private readonly ToolTip _logonTip = new();
+    private int _logonWidth;
+
+    private void BuildLogon()
+    {
+        _logonWidth = btLogon.Width;
+        btLogon.UseMnemonic = false;   // a user name may have an & in it
+        // Removed first in case the Designer file already attaches it, so one click is
+        // never handled twice.
+        btLogon.Click -= btLogon_Click;
+        btLogon.Click += btLogon_Click;
+        _planPage.Access.Changed += UpdateLogonButton;   // log on, log off and the automatic log off
+        UpdateLogonButton();
+    }
+
+    private void UpdateLogonButton()
+    {
+        var access = _planPage.Access;
+        var user = access.CurrentUser;
+        btLogon.Text = user != null ? $"\nLog Off" : "\nLogon";
+        if (user != null)
+        {
+            var bmp = IconImage("Logoff.png");
+            bmp.MakeTransparent(Color.White);
+            btLogon.Image = bmp;
+            engineerToolStripMenuItem.Visible = true;
+        }
+        else
+        {
+            var bmp = IconImage("Logon.png");
+            bmp.MakeTransparent(Color.White);
+            btLogon.Image = bmp;
+            engineerToolStripMenuItem.Visible = false;
+        }
+        _logonTip.SetToolTip(btLogon, user != null
+            ? $"{user.Name} ({user.Role}) is logged on.  Logs off automatically after {access.IdleLogOff.TotalMinutes:0} minutes without use"
+            : "Log on to change the floor plans and alarm sounds");
+        // Wide enough for the name at any scaling, and back to normal after logging off.
+        btLogon.Width = Math.Max(_logonWidth, TextRenderer.MeasureText(btLogon.Text, btLogon.Font).Width + 12);
+    }
+
     // The Silence button (on the toolbar, shown only while a sound repeats) and
     // Tools > Alarm sounds..., which needs an Engineer logged on (Plan page).
     private void BuildAlarmSounds()
@@ -408,7 +466,7 @@ public partial class MainForm : Form
         {
             if (!_planPage.Access.CanEdit)
             {
-                MessageBox.Show(this, "Log on as an Engineer to change the alarm sounds: Plan page, Log on.", "Alarm sounds",
+                MessageBox.Show(this, "Log on as an Engineer to change the alarm sounds: use the Logon button at the top.", "Alarm sounds",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
@@ -817,6 +875,7 @@ public partial class MainForm : Form
         catch (Exception ex) { Program.LogError(ex, "closing MQTT"); }
         _eventTimer.Dispose();
         _demoTimer.Dispose();
+        _logonTip.Dispose();
         _sounds?.Dispose();
         _planRepo?.Dispose();
         _repo?.Dispose();
@@ -903,9 +962,8 @@ public partial class MainForm : Form
 
     private void aboutToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        // Owned by this window: with no owner the box could open behind this TopMost
-        // window and leave the app looking locked up.
-        System.Windows.Forms.MessageBox.Show(this, $"AMX2\nVersion {Application.ProductVersion.Split('+')[0]}\n\nDrax Technology", "About AMX2");
+        using var about = new AboutForm();
+        about.ShowDialog(this);
     }
 
     private async void btVideo_Click(object sender, EventArgs e)
@@ -923,15 +981,23 @@ public partial class MainForm : Form
             cameraView.Visible = true;
             cameraView.BringToFront();
             cameraView.Source = new Uri("https://camsphere.live/webcam/stornoway-harbour");
-
-            btVideo.Text = "Stop Video";
         }
         else
         {
             cameraView.Source = new Uri("about:blank");
             cameraView.Visible = false;
-
-            btVideo.Text = "View Video";
         }
+    }
+
+    private void btLogon_Click(object? sender, EventArgs e) => _planPage.LogOnOrOff(this);
+
+    private void mainMenuToolStripMenuItem_Click(object sender, EventArgs e)
+    {
+
+    }
+
+    private void shutDownToolStripMenuItem_Click(object sender, EventArgs e)
+    {
+        this.Close();
     }
 }

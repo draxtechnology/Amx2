@@ -34,6 +34,7 @@ partial class MainForm
         btVideo = new Button();
         lblPanels = new Label();
         lblMeta = new Label();
+        btLogon = new Button();
         menuStrip1 = new MenuStrip();
         mainMenuToolStripMenuItem = new ToolStripMenuItem();
         logOffToolStripMenuItem = new ToolStripMenuItem();
@@ -42,6 +43,7 @@ partial class MainForm
         contractCompletionReportToolStripMenuItem = new ToolStripMenuItem();
         managementToolStripMenuItem = new ToolStripMenuItem();
         engineerToolStripMenuItem = new ToolStripMenuItem();
+        shutDownToolStripMenuItem = new ToolStripMenuItem();
         windowToolStripMenuItem = new ToolStripMenuItem();
         helpToolStripMenuItem = new ToolStripMenuItem();
         aboutToolStripMenuItem = new ToolStripMenuItem();
@@ -71,6 +73,7 @@ partial class MainForm
         pnlStatus.Controls.Add(btVideo);
         pnlStatus.Controls.Add(lblPanels);
         pnlStatus.Controls.Add(lblMeta);
+        pnlStatus.Controls.Add(btLogon);
         pnlStatus.Dock = DockStyle.Top;
         pnlStatus.Location = new Point(0, 24);
         pnlStatus.Name = "pnlStatus";
@@ -150,11 +153,12 @@ partial class MainForm
         // 
         btVideo.Font = new Font("Segoe UI", 7F);
         btVideo.Image = (Image)resources.GetObject("btVideo.Image");
-        btVideo.Location = new Point(235, 9);
+        btVideo.Location = new Point(232, 6);
+        btVideo.Margin = new Padding(0);
         btVideo.Name = "btVideo";
         btVideo.Size = new Size(50, 60);
         btVideo.TabIndex = 7;
-        btVideo.Text = "View Video";
+        btVideo.Text = "Video";
         btVideo.TextAlign = ContentAlignment.BottomCenter;
         btVideo.TextImageRelation = TextImageRelation.ImageAboveText;
         btVideo.UseVisualStyleBackColor = true;
@@ -164,7 +168,7 @@ partial class MainForm
         // 
         lblPanels.AutoSize = true;
         lblPanels.ForeColor = Color.FromArgb(90, 190, 120);
-        lblPanels.Location = new Point(288, 10);
+        lblPanels.Location = new Point(282, 10);
         lblPanels.Margin = new Padding(0, 4, 24, 0);
         lblPanels.Name = "lblPanels";
         lblPanels.Size = new Size(0, 15);
@@ -174,11 +178,26 @@ partial class MainForm
         // 
         lblMeta.AutoSize = true;
         lblMeta.ForeColor = Color.Gainsboro;
-        lblMeta.Location = new Point(312, 10);
+        lblMeta.Location = new Point(306, 10);
         lblMeta.Margin = new Padding(0, 4, 0, 0);
         lblMeta.Name = "lblMeta";
         lblMeta.Size = new Size(0, 15);
         lblMeta.TabIndex = 2;
+        // 
+        // btLogon
+        // 
+        btLogon.Font = new Font("Segoe UI", 7F);
+        btLogon.Image = (Image)resources.GetObject("btLogon.Image");
+        btLogon.Location = new Point(306, 6);
+        btLogon.Margin = new Padding(0);
+        btLogon.Name = "btLogon";
+        btLogon.Size = new Size(50, 60);
+        btLogon.TabIndex = 8;
+        btLogon.Text = "Logon";
+        btLogon.TextAlign = ContentAlignment.BottomCenter;
+        btLogon.TextImageRelation = TextImageRelation.ImageAboveText;
+        btLogon.UseVisualStyleBackColor = true;
+        btLogon.Click += btLogon_Click;
         // 
         // menuStrip1
         // 
@@ -193,13 +212,14 @@ partial class MainForm
         // 
         mainMenuToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { logOffToolStripMenuItem });
         mainMenuToolStripMenuItem.Name = "mainMenuToolStripMenuItem";
-        mainMenuToolStripMenuItem.Size = new Size(80, 20);
-        mainMenuToolStripMenuItem.Text = "&Main Menu";
+        mainMenuToolStripMenuItem.Size = new Size(37, 20);
+        mainMenuToolStripMenuItem.Text = "&File";
+        mainMenuToolStripMenuItem.Click += mainMenuToolStripMenuItem_Click;
         // 
         // logOffToolStripMenuItem
         // 
         logOffToolStripMenuItem.Name = "logOffToolStripMenuItem";
-        logOffToolStripMenuItem.Size = new Size(114, 22);
+        logOffToolStripMenuItem.Size = new Size(180, 22);
         logOffToolStripMenuItem.Text = "Log Off";
         // 
         // smartToolStripMenuItem
@@ -207,7 +227,7 @@ partial class MainForm
         smartToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { serviceReportsToolStripMenuItem });
         smartToolStripMenuItem.Name = "smartToolStripMenuItem";
         smartToolStripMenuItem.Size = new Size(50, 20);
-        smartToolStripMenuItem.Text = "Smart";
+        smartToolStripMenuItem.Text = "&Smart";
         // 
         // serviceReportsToolStripMenuItem
         // 
@@ -226,19 +246,27 @@ partial class MainForm
         // 
         managementToolStripMenuItem.Name = "managementToolStripMenuItem";
         managementToolStripMenuItem.Size = new Size(90, 20);
-        managementToolStripMenuItem.Text = "Management";
+        managementToolStripMenuItem.Text = "&Management";
         // 
         // engineerToolStripMenuItem
         // 
+        engineerToolStripMenuItem.DropDownItems.AddRange(new ToolStripItem[] { shutDownToolStripMenuItem });
         engineerToolStripMenuItem.Name = "engineerToolStripMenuItem";
         engineerToolStripMenuItem.Size = new Size(65, 20);
-        engineerToolStripMenuItem.Text = "Engineer";
+        engineerToolStripMenuItem.Text = "&Engineer";
+        // 
+        // shutDownToolStripMenuItem
+        // 
+        shutDownToolStripMenuItem.Name = "shutDownToolStripMenuItem";
+        shutDownToolStripMenuItem.Size = new Size(143, 22);
+        shutDownToolStripMenuItem.Text = "&End Program";
+        shutDownToolStripMenuItem.Click += shutDownToolStripMenuItem_Click;
         // 
         // windowToolStripMenuItem
         // 
         windowToolStripMenuItem.Name = "windowToolStripMenuItem";
         windowToolStripMenuItem.Size = new Size(63, 20);
-        windowToolStripMenuItem.Text = "Window";
+        windowToolStripMenuItem.Text = "&Window";
         // 
         // helpToolStripMenuItem
         // 
@@ -392,6 +420,8 @@ partial class MainForm
     private Button btBack;
     private Button btForward;
     private Button btVideo;
+    private Button btLogon;
+    private ToolStripMenuItem shutDownToolStripMenuItem;
     // The six DataGridViewTextBoxColumn fields (colDate, colTime, colType, colAmxRef,
     // colInputType, colText) used to be declared here too. They're now declared and
     // built entirely in MainForm.cs's ConfigureEventsGridColumns() instead — see the

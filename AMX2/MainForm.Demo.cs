@@ -61,7 +61,6 @@ public partial class MainForm
         _demoOptions.DropDownItems.Add("&Clear all (reset)", null, (_, _) => ClearDemoEvents());
         var file = mainMenuToolStripMenuItem.DropDownItems;
         int at = file.IndexOf(_exitSeparator);
-        file.Insert(at, new ToolStripSeparator());
         file.Insert(at + 1, _demoModeItem);
         file.Insert(at + 2, _demoOptions);
         _demoModeItem.Click += (_, _) => SetDemoMode(!_demoMode, save: true);

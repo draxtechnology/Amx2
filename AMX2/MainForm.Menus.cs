@@ -22,9 +22,7 @@ public partial class MainForm
         logOffToolStripMenuItem.Click += (_, _) => _planPage.Access.LogOff();
         mainMenuToolStripMenuItem.DropDownOpening += (_, _) =>
             logOffToolStripMenuItem.Enabled = _planPage.Access.CurrentUser != null;
-        var exit = new ToolStripMenuItem("E&xit", null, (_, _) => Close()) { ShortcutKeyDisplayString = "Alt+F4" };
-        mainMenuToolStripMenuItem.DropDownItems.Add(_exitSeparator);
-        mainMenuToolStripMenuItem.DropDownItems.Add(exit);
+
 
         // View: the pages the toolbar switches between.
         var view = new ToolStripMenuItem("&View");
@@ -39,13 +37,11 @@ public partial class MainForm
         menuStrip1.Items.Insert(menuStrip1.Items.IndexOf(mainMenuToolStripMenuItem) + 1, view);
 
         // Tools: what was Engineer (Alarm sounds...) and Smart (Service reports).
-        engineerToolStripMenuItem.Text = "&Tools";
+        engineerToolStripMenuItem.Text = "&Engineer";
+        engineerToolStripMenuItem.Visible = false;
         menuStrip1.Items.Remove(engineerToolStripMenuItem);
         menuStrip1.Items.Insert(menuStrip1.Items.IndexOf(view) + 1, engineerToolStripMenuItem);
-        serviceReportsToolStripMenuItem.Text = "&Service reports";
-        contractCompletionReportToolStripMenuItem.Text = "&Contract completion report";
         smartToolStripMenuItem.DropDownItems.Remove(serviceReportsToolStripMenuItem);
-        engineerToolStripMenuItem.DropDownItems.Add(serviceReportsToolStripMenuItem);
         engineerToolStripMenuItem.DropDownItems.Insert(1, new ToolStripMenuItem("&Text pages...", null, (_, _) => OpenTextPageEditor()));
         smartToolStripMenuItem.Visible = false;
 

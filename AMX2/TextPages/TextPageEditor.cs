@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -24,13 +25,26 @@ public sealed class TextPageEditor : Form
     private readonly TextBox _search = new() { Dock = DockStyle.Top, PlaceholderText = "Search pages" };
     private readonly ListBox _list = new()
     {
-        Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 26, IntegralHeight = false,
+        Dock = DockStyle.Fill,
+        BorderStyle = BorderStyle.None,
+        DrawMode = DrawMode.OwnerDrawFixed,
+        ItemHeight = 26,
+        IntegralHeight = false,
     };
     private readonly TextBox _name = new() { Width = 320 };
     private readonly Label _uses = new() { AutoSize = true, ForeColor = Theme.Muted, Margin = new Padding(12, 6, 0, 0) };
     private readonly FlowLayoutPanel _fields = new() { Dock = DockStyle.Top, Height = 44, WrapContents = false, AutoScroll = true, Padding = new Padding(8, 4, 8, 0) };
-    private readonly FlowLayoutPanel _format = new() { Dock = DockStyle.Top, Height = 44, WrapContents = false, Padding = new Padding(8, 2, 8, 0) };
-    private readonly RichTextBox _edit = new() { Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, AcceptsTab = true, DetectUrls = false };
+    private readonly FlowLayoutPanel _format = new() { Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, MinimumSize = new Size(0, 44), Padding = new Padding(8, 2, 8, 0) };
+    private readonly RichTextBox _edit = new() { Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, AcceptsTab = true, DetectUrls = false, HideSelection = false };
+    // Font and size of the selected text, as in Word: pick from the list, or type and
+    // press Enter.
+    private readonly ComboBox _fontName = new() { Width = 190, DropDownWidth = 280, MaxDropDownItems = 18, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 22, Margin = new Padding(0, 2, 6, 0) };
+    private readonly ComboBox _fontSize = new() { Width = 64, MaxDropDownItems = 18, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 22, Margin = new Padding(0, 2, 10, 0) };
+    private readonly Dictionary<string, Font?> _listFonts = new();
+    // What text starts as on a page with no formatting of its own.  Pages are laid out
+    // about 1000 wide and scaled to fit, so this looks about half the size here.
+    private const string StartFont = "Segoe UI";
+    private const float StartSize = 24f;
     private readonly Panel _editFrame = new() { Dock = DockStyle.Fill, Padding = new Padding(12) };
     private readonly TextPageView _preview = new() { Dock = DockStyle.Fill };
     private readonly TextBox _actions = new() { Dock = DockStyle.Fill, Multiline = true, AcceptsReturn = true, ScrollBars = ScrollBars.Vertical };
@@ -65,9 +79,11 @@ public sealed class TextPageEditor : Form
         _list.SelectedIndexChanged += (_, _) => { if (_list.SelectedItem is TextPage p && p != _page) Open(p); };
         _search.TextChanged += (_, _) => FillList();
         var gap = new Panel { Dock = DockStyle.Top, Height = 8 };
-        var leftButtons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 76, FlowDirection = FlowDirection.TopDown, WrapContents = false };
+        var leftButtons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 152, FlowDirection = FlowDirection.TopDown, WrapContents = false };
+        leftButtons.Controls.Add(Button("New blank page", NewBlankPage, 330, editing: true));
         leftButtons.Controls.Add(Button("New page from this one", NewPage, 330, editing: true));
-        leftButtons.Controls.Add(Button("Import from AMX backup...", () => _ = ImportAsync(), 330, editing: true));
+        leftButtons.Controls.Add(Button("Delete this page", DeletePage, 330, editing: true));
+        leftButtons.Controls.Add(Button("Import from AMX backup", () => _ = ImportAsync(), 330, editing: true));
         left.Controls.Add(_list); left.Controls.Add(gap); left.Controls.Add(_search); left.Controls.Add(leftButtons);
 
         // Top: name, fields, formatting.
@@ -85,9 +101,11 @@ public sealed class TextPageEditor : Form
         _fields.Controls.Add(DropMenu("Preset text \u25BE", () => (_set?.Site.Presets ?? new()).OrderBy(p => p.Key)
             .Select(p => ($"{p.Key}: {p.Value}", (Action)(() => InsertChip(TextPageMerge.ChipName("TF", p.Key, _set!.Site.Presets)))))));
 
+        _edit.Font = new Font(StartFont, StartSize);
+        BuildFontBoxes();
+        _format.Controls.Add(_fontName);
+        _format.Controls.Add(_fontSize);
         _format.Controls.Add(Button("Bold", () => Style(f => new Font(f, f.Style ^ FontStyle.Bold)), 70, editing: true));
-        _format.Controls.Add(Button("Larger", () => Style(f => new Font(f.FontFamily, Math.Min(f.Size * 1.25f, 200), f.Style)), 80, editing: true));
-        _format.Controls.Add(Button("Smaller", () => Style(f => new Font(f.FontFamily, Math.Max(f.Size / 1.25f, 6), f.Style)), 80, editing: true));
         _format.Controls.Add(Button("Centre", () => Align(HorizontalAlignment.Center), 80, editing: true));
         _format.Controls.Add(Button("Left", () => Align(HorizontalAlignment.Left), 70, editing: true));
         _format.Controls.Add(Button("Text colour...", TextColour, 110, editing: true));
@@ -160,7 +178,7 @@ public sealed class TextPageEditor : Form
         if (keep != null && _list.Items.Contains(keep)) _list.SelectedItem = keep;
         else if (_list.Items.Count > 0 && _page == null)
             _list.SelectedItem = _list.Items.Cast<TextPage>().MaxBy(p => p.Uses);
-        if (_set == null) _status.Text = "No text pages yet: Import from AMX backup brings a site’s pages across.";
+        if (_set == null) _status.Text = "No text pages yet: New blank page starts one, or Import from AMX backup brings a site’s pages across.";
     }
 
     private void DrawPage(object? sender, DrawItemEventArgs e)
@@ -199,9 +217,12 @@ public sealed class TextPageEditor : Form
         catch (ArgumentException) { _edit.Text = TextPageMerge.PlainText(page.Rtf); }
         FitEdit();
         StyleChips();
+        // An empty page has no text to take its font from.
+        if (_edit.TextLength == 0) SetCharFormat(new CharFormat { Mask = CFM_FACE | CFM_SIZE, FaceName = StartFont, Height = (int)(StartSize * 20) });
         _sample = SampleFor(page);
         _loading = false;
         _dirty = false;
+        ShowFont();
         RefreshPreview();
     }
 
@@ -211,6 +232,11 @@ public sealed class TextPageEditor : Form
         if (_edit.ClientSize.Width <= 0) return;
         _edit.ZoomFactor = 1f;
         _edit.ZoomFactor = Math.Clamp(_edit.ClientSize.Width / 1000f, 0.2f, 4f);
+    }
+
+    private void InitializeComponent()
+    {
+
     }
 
     // Highlights every «chip» so the fields stand out from the text round them.  The
@@ -239,15 +265,133 @@ public sealed class TextPageEditor : Form
         _edit.SelectionBackColor = ChipBack;
         if (font != null) _edit.SelectionFont = font;
         _edit.Select(at + name.Length + 2, 0);
-        _edit.SelectionBackColor = _edit.BackColor;
+        _edit.SelectionBackColor = Color.Empty;   // no highlight, so it follows the page colour
         _edit.Focus();
     }
 
     private void Style(Func<Font, Font> change)
     {
         if (_edit.SelectionFont is { } f) _edit.SelectionFont = change(f);
+        ShowFont();
         _edit.Focus();
     }
+
+    // ------------------------------------------------------------- font and size
+
+    private void BuildFontBoxes()
+    {
+        using (var installed = new System.Drawing.Text.InstalledFontCollection())
+            _fontName.Items.AddRange(installed.Families.Select(f => f.Name).Where(n => n.Length > 0).Distinct().Cast<object>().ToArray());
+        _fontSize.Items.AddRange(new object[] { "8", "9", "10", "11", "12", "14", "16", "18", "20", "22", "24", "26", "28", "32", "36", "48", "60", "72", "96" });
+        _fontName.AutoCompleteSource = AutoCompleteSource.ListItems;
+        _fontName.AutoCompleteMode = AutoCompleteMode.Append;
+        _fontName.DrawItem += DrawFontItem;
+        _fontSize.DrawItem += DrawFontItem;
+
+        void Wire(ComboBox box, Action<string> apply)
+        {
+            box.SelectionChangeCommitted += (_, _) => { if (box.SelectedItem is string s) apply(s); };
+            // Back to the page after choosing, so typing carries on in the new font.
+            box.DropDownClosed += (_, _) => BeginInvoke(() => _edit.Focus());
+            box.KeyDown += (_, e) =>
+            {
+                if (e.KeyCode != Keys.Enter || box.DroppedDown) return;
+                e.SuppressKeyPress = true;
+                apply(box.Text.Trim());
+                _edit.Focus();
+            };
+            box.Leave += (_, _) => ShowFont();   // typed but not entered: back to what the text is
+            _editing.Add(box);
+        }
+        Wire(_fontName, SetFontName);
+        Wire(_fontSize, SetFontSize);
+        _edit.SelectionChanged += (_, _) => { if (!_loading) ShowFont(); };
+        Shown += (_, _) => ShowFont();
+        FormClosed += (_, _) => { foreach (var f in _listFonts.Values) f?.Dispose(); _listFonts.Clear(); };
+    }
+
+    // Each font's name in the font itself.
+    private void DrawFontItem(object? sender, DrawItemEventArgs e)
+    {
+        if (sender is not ComboBox box || e.Index < 0 || e.Index >= box.Items.Count) return;
+        var name = (string)box.Items[e.Index]!;
+        e.DrawBackground();
+        TextRenderer.DrawText(e.Graphics, name, box == _fontName ? ListFont(name) ?? box.Font : box.Font, e.Bounds, e.ForeColor,
+            TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+        e.DrawFocusRectangle();
+    }
+
+    // Null (drawn in the ordinary font) for one that is pictures, not letters, or that
+    // Windows can't make.
+    private Font? ListFont(string name)
+    {
+        if (_listFonts.TryGetValue(name, out var font)) return font;
+        bool pictures = new[] { "dings", "Symbol", "MDL2", "Icons", "Marlett" }.Any(p => name.Contains(p, StringComparison.OrdinalIgnoreCase));
+        try { font = pictures ? null : new Font(name, 11f); }
+        catch (ArgumentException) { font = null; }
+        return _listFonts[name] = font;
+    }
+
+    private void SetFontName(string text)
+    {
+        var name = _fontName.Items.Cast<string>().FirstOrDefault(n => n.Equals(text, StringComparison.OrdinalIgnoreCase));
+        if (name == null) { _status.Text = $"There is no font called {text} on this PC."; return; }
+        SetCharFormat(new CharFormat { Mask = CFM_FACE, FaceName = name });
+    }
+
+    private void SetFontSize(string text)
+    {
+        if (!float.TryParse(text, out var size) || !(size >= 6 && size <= 200)) { _status.Text = "Give a size from 6 to 200."; return; }
+        SetCharFormat(new CharFormat { Mask = CFM_SIZE, Height = (int)Math.Round(size * 20) });
+    }
+
+    // The font and size of the selected text; blank where the selection has several.
+    private void ShowFont()
+    {
+        var f = new CharFormat { Size = Marshal.SizeOf<CharFormat>(), FaceName = "" };
+        SendMessage(_edit.Handle, EM_GETCHARFORMAT, (IntPtr)SCF_SELECTION, ref f);
+        Put(_fontName, (f.Mask & CFM_FACE) != 0 ? f.FaceName : "");
+        Put(_fontSize, (f.Mask & CFM_SIZE) != 0 ? (f.Height / 20f).ToString("0.#") : "");
+
+        static void Put(ComboBox box, string text)
+        {
+            if (box.Text == text || box.DroppedDown) return;
+            box.SelectedIndex = -1;
+            box.Text = text;
+        }
+    }
+
+    // Changes just the font, or just the size, of the selection (or of what is typed
+    // next).  SelectionFont would set both, and bold, over the whole of it.
+    private void SetCharFormat(CharFormat f)
+    {
+        if (!_canEdit()) return;
+        f.Size = Marshal.SizeOf<CharFormat>();
+        SendMessage(_edit.Handle, EM_SETCHARFORMAT, (IntPtr)SCF_SELECTION, ref f);
+        if (_edit.SelectionLength > 0) { _dirty = true; _previewTimer.Stop(); _previewTimer.Start(); }
+        ShowFont();
+    }
+
+    private const int EM_GETCHARFORMAT = 0x43A, EM_SETCHARFORMAT = 0x444, SCF_SELECTION = 1;
+    private const uint CFM_SIZE = 0x80000000, CFM_FACE = 0x20000000;
+
+    // Windows' CHARFORMATW.  Height is in twentieths of a point.
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct CharFormat
+    {
+        public int Size;
+        public uint Mask;
+        public uint Effects;
+        public int Height;
+        public int Offset;
+        public int TextColour;
+        public byte Script;
+        public byte PitchAndFamily;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string FaceName;
+    }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr SendMessage(IntPtr window, int message, IntPtr wParam, ref CharFormat format);
 
     private void Align(HorizontalAlignment a) { _edit.SelectionAlignment = a; _edit.Focus(); }
 
@@ -257,13 +401,20 @@ public sealed class TextPageEditor : Form
         if (dlg.ShowDialog(this) == DialogResult.OK) { _edit.SelectionColor = dlg.Color; _edit.Focus(); }
     }
 
+    private const string NoPage = "No page is open, so this can’t be saved yet: New blank page starts one.";
+
+    // Picks the page's background colour and shows it straight away, here and in the
+    // preview's AMX page.  Save stores it with the page.
     private void PageColour()
     {
-        if (_page == null) return;
+        if (!_canEdit()) return;
         using var dlg = new ColorDialog { Color = _edit.BackColor, FullOpen = true };
         if (dlg.ShowDialog(this) != DialogResult.OK) return;
         _edit.BackColor = _editFrame.BackColor = dlg.Color;
+        _edit.Focus();
+        if (_page == null) { _status.Text = NoPage; return; }
         _dirty = true;
+        _status.Text = "Page colour changed.  Save keeps it.";
         RefreshPreview();
     }
 
@@ -274,8 +425,11 @@ public sealed class TextPageEditor : Form
         if (_page == null || _set == null) return;
         var shown = new TextPage
         {
-            Id = _page.Id, Name = _page.Name, Back = TextPageMerge.VbColour(_edit.BackColor),
-            Actions = CurrentActions(), Procedure = _procedure.Text.Trim(),
+            Id = _page.Id,
+            Name = _page.Name,
+            Back = TextPageMerge.VbColour(_edit.BackColor),
+            Actions = CurrentActions(),
+            Procedure = _procedure.Text.Trim(),
         };
         var values = _sample == null ? null : TextPageMerge.Values.For(_sample, _set, _deviceText(_sample));
         _preview.ShowPreview(shown, CurrentRtf(), _sample, values);
@@ -298,8 +452,13 @@ public sealed class TextPageEditor : Form
         uint n = use.Number;
         return new DraxEventRow
         {
-            ReceivedLocal = DateTime.Now, On = use.Alarm, Type = "Sample",
-            InputType = (int)(n >> 27) & 0xF, Node = (int)(n >> 16) & 0x7FF, Loop = (int)(n >> 8) & 0xFF, Input = (int)n & 0xFF,
+            ReceivedLocal = DateTime.Now,
+            On = use.Alarm,
+            Type = "Sample",
+            InputType = (int)(n >> 27) & 0xF,
+            Node = (int)(n >> 16) & 0x7FF,
+            Loop = (int)(n >> 8) & 0xFF,
+            Input = (int)n & 0xFF,
         };
     }
 
@@ -314,8 +473,13 @@ public sealed class TextPageEditor : Form
         if (parts.Length != 3 || parts.Any(v => v < 0)) { _status.Text = "Give node/loop/device, e.g. 13/18/21."; return; }
         _sample = new DraxEventRow
         {
-            ReceivedLocal = DateTime.Now, On = _sample?.On ?? true, Type = "Sample", InputType = _sample?.InputType ?? 0,
-            Node = parts[0], Loop = parts[1], Input = parts[2],
+            ReceivedLocal = DateTime.Now,
+            On = _sample?.On ?? true,
+            Type = "Sample",
+            InputType = _sample?.InputType ?? 0,
+            Node = parts[0],
+            Loop = parts[1],
+            Input = parts[2],
         };
         RefreshPreview();
     }
@@ -324,7 +488,8 @@ public sealed class TextPageEditor : Form
 
     private void Save()
     {
-        if (_page == null || _set == null || !_canEdit()) return;
+        if (!_canEdit()) return;
+        if (_page == null || _set == null) { _status.Text = NoPage; return; }
         var name = _name.Text.Trim();
         if (name.Length == 0) { _status.Text = "The page needs a name."; return; }
         _page.Name = name;
@@ -357,14 +522,101 @@ public sealed class TextPageEditor : Form
 
     private void NewPage()
     {
-        if (_set == null || _page == null || !AskToSave()) return;
-        var page = new TextPage { Id = _set.NextId(), Name = "Copy of " + _page.Name, Rtf = _page.Rtf, Back = _page.Back, Actions = new(_page.Actions), Procedure = _page.Procedure };
-        _set.Pages.Add(page);
-        try { _set.SavePages(); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { _status.Text = "Couldn’t save: " + ex.Message; }
+        if (_set == null || _page == null) { _status.Text = NoPage; return; }
+        if (!AskToSave()) return;
+        AddPage(new TextPage { Id = _set.NextId(), Name = "Copy of " + _page.Name, Rtf = _page.Rtf, Back = _page.Back, Actions = new(_page.Actions), Procedure = _page.Procedure });
+    }
+
+    // An empty white page.  With no page open it takes whatever has been typed so far,
+    // so that isn't lost.  The first page on a site with none starts its set.
+    private void NewBlankPage()
+    {
+        if (!_canEdit() || !AskToSave()) return;
+        bool first = _set == null;
+        var set = _set ?? new TextPageSet(_folder(), new(), new TextPageSet.SiteData { Imported = DateTime.Now }, Array.Empty<uint>(), Array.Empty<InputPages>());
+        var page = new TextPage { Id = set.NextId(), Rtf = BlankRtf, Back = TextPageMerge.VbColour(Color.White) };
+        var name = "New page";
+        if (_page == null)
+        {
+            if (_edit.TextLength > 0) page.Rtf = CurrentRtf();
+            page.Back = TextPageMerge.VbColour(_edit.BackColor);
+            page.Actions = CurrentActions();
+            page.Procedure = _procedure.Text.Trim();
+            if (_name.Text.Trim().Length > 0) name = _name.Text.Trim();
+        }
+        page.Name = name;
+        for (int i = 2; set.Pages.Any(p => p.Name.Equals(page.Name, StringComparison.OrdinalIgnoreCase)); i++) page.Name = $"{name} {i}";
+        if (first)
+        {
+            try { set.Save(); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { _status.Text = "Couldn’t save: " + ex.Message; return; }
+            _set = set;
+        }
+        AddPage(page);
+        _name.Focus();
+        _name.SelectAll();
+    }
+
+    // Real RTF, not "": the box ignores an empty string and would keep the last page's text.
+    private static readonly string BlankRtf =
+        @"{\rtf1\ansi\ansicpg1252\deff0{\fonttbl{\f0\fnil\fcharset0 " + StartFont + @";}}\viewkind4\uc1\pard\f0\fs" + (int)(StartSize * 2) + @"\par}";
+
+    private void AddPage(TextPage page)
+    {
+        _set!.Pages.Add(page);
+        var status = "New page.  Use instead of... puts it on the inputs that show another page.";
+        try { _set.SavePages(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { status = "Couldn’t save: " + ex.Message; }
         _page = null;
+        _dirty = false;
+        _search.Text = "";   // a search could hide the new page
         FillList();
         _list.SelectedItem = page;
-        _status.Text = "New page.  Use instead of... puts it on the inputs that show another page.";
+        _status.Text = status;
+        Changed?.Invoke(_set);
+    }
+
+    private void DeletePage()
+    {
+        if (!_canEdit()) return;
+        if (_set == null || _page == null) { _status.Text = "No page is open to delete."; return; }
+        var page = _page;
+        // No is the default button: Enter must never delete a page.
+        var uses = page.Uses == 0 ? "No inputs use it."
+            : $"{page.Uses:N0} input{(page.Uses == 1 ? " uses" : "s use")} it, and will have NO text page: operators won’t see its instructions.\n\n" +
+              "To give them another page first, choose No, open that page and click Use instead of...";
+        if (MessageBox.Show(this, $"Delete the page \"{page.Name}\"?\n\n{uses}\n\nThis can’t be undone.", "Delete page",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+
+        int at = _list.Items.IndexOf(page);
+        // Its inputs are cleared too: page numbers are used again, so one left behind
+        // would later show some other new page.
+        _set.ReplacePage(page.Id, 0);
+        _set.Pages.Remove(page);
+        var status = $"{page.Name} deleted.";
+        try { _set.Save(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { status = $"{page.Name} may come back when the app restarts.  Couldn’t save: {ex.Message}"; }
+        CloseText();
+        FillList();
+        if (_list.Items.Count > 0) _list.SelectedIndex = Math.Clamp(at, 0, _list.Items.Count - 1);
+        _status.Text = status;
+        Changed?.Invoke(_set);
+    }
+
+    // Empties the editor and the preview, with no page open.
+    private void CloseText()
+    {
+        _loading = true;
+        _page = null;
+        _sample = null;
+        _name.Text = _uses.Text = _actions.Text = _procedure.Text = "";
+        _edit.Rtf = BlankRtf;
+        _edit.BackColor = _editFrame.BackColor = Color.White;
+        FitEdit();
+        _loading = false;
+        _dirty = false;
+        _previewTimer.Stop();
+        _preview.ShowEvent(null, null, 0);
     }
 
     // Every input that shows the page chosen here shows this page instead.
@@ -440,7 +692,7 @@ public sealed class TextPageEditor : Form
         bool can = _canEdit();
         foreach (var c in _editing) c.Enabled = can;
         _edit.ReadOnly = !can;
-        if (!can) _status.Text = "Log on as an Engineer (Plan page, Log on) to change the pages.";
+        if (!can) _status.Text = "Log on as an Engineer (the Logon button) to change the pages.";
     }
 
     private Button Button(string text, Action click, int width, bool editing = false)
@@ -455,8 +707,13 @@ public sealed class TextPageEditor : Form
     {
         var b = new Button
         {
-            Text = TextPageMerge.Open + text + TextPageMerge.Close, AutoSize = true, Height = 30, FlatStyle = FlatStyle.Flat,
-            BackColor = ChipBack, ForeColor = ChipText, Margin = new Padding(0, 0, 6, 0),
+            Text = TextPageMerge.Open + text + TextPageMerge.Close,
+            AutoSize = true,
+            Height = 30,
+            FlatStyle = FlatStyle.Flat,
+            BackColor = ChipBack,
+            ForeColor = ChipText,
+            Margin = new Padding(0, 0, 6, 0),
         };
         b.FlatAppearance.BorderColor = Color.FromArgb(230, 210, 150);
         new ToolTip().SetToolTip(b, "AMX: " + tip);

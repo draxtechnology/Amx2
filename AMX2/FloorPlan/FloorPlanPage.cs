@@ -93,7 +93,6 @@ public sealed class FloorPlanPage : UserControl
     private readonly ToolStripButton _editButton = new("Edit") { CheckOnClick = true, Checked = true, ToolTipText = "Drag devices from the list onto the plan, and move them" };
     private readonly ToolStripButton _gridButton = new("Grid on") { CheckOnClick = true, Checked = true, Enabled = false, ToolTipText = "Show or hide the drawing’s grid lines" };
     private readonly ToolStripButton _followButton = new("Follow alarms") { CheckOnClick = true, Checked = true, ToolTipText = "Zoom to a device and open its details when it goes into alarm" };
-    private readonly ToolStripButton _logOnButton = new("Log on") { ToolTipText = "Log on to change the floor plans" };
     private readonly ToolStripButton _undockButton = new("Undock") { ToolTipText = "Open the plan in its own window, for a second screen" };
     private readonly ToolStripLabel _status = new() { ForeColor = Theme.Muted };
     private readonly SplitContainer _split = new() { Dock = DockStyle.Fill, FixedPanel = FixedPanel.Panel1, SplitterWidth = 5 };
@@ -543,13 +542,11 @@ public sealed class FloorPlanPage : UserControl
         _editButton.CheckedChanged += (_, _) => _canvas.AllowEdit = _editButton.Checked && _access.CanEdit;
         _undockButton.Click += (_, _) => UndockRequested?.Invoke();
         _undockButton.Alignment = ToolStripItemAlignment.Right;
-        _logOnButton.Click += (_, _) => LogOnOrOff();
-        _logOnButton.Alignment = ToolStripItemAlignment.Right;
 
         _tools.Items.AddRange(new ToolStripItem[]
         {
             plan, new ToolStripSeparator(), new ToolStripLabel("Floor"), _floorBox, fit, zoomIn, zoomOut, _gridButton,
-            new ToolStripSeparator(), _editButton, _followButton, _undockButton, _logOnButton, new ToolStripSeparator(), _status,
+            new ToolStripSeparator(), _editButton, _followButton, _undockButton, new ToolStripSeparator(), _status,
         });
     }
 
@@ -1550,14 +1547,13 @@ public sealed class FloorPlanPage : UserControl
         _sSymbol.Enabled = edit;
         _sRemove.Visible = edit;
         _sTests.Visible = _demoMode;
-        _logOnButton.Text = _access.CurrentUser is { } u ? $"Log off {u.Name} ({u.Role})" : "Log on";
-        _logOnButton.ToolTipText = _access.CurrentUser != null
-            ? $"Logs off automatically after {_access.IdleLogOff.TotalMinutes:0} minutes without use"
-            : "Log on to change the floor plans";
         if (_slideKey != null && _slide.Width > 0) ShowSlideOut(_slideKey, animate: false);
     }
 
-    private void LogOnOrOff()
+    // The main window's Logon button: logs off whoever is on, otherwise asks for a name
+    // and password.  `owner` is the window the dialogs open over (this page may be hidden,
+    // or undocked on another screen).
+    public void LogOnOrOff(IWin32Window owner)
     {
         if (_access.CurrentUser != null)
         {
@@ -1575,7 +1571,7 @@ public sealed class FloorPlanPage : UserControl
                 Submit = d => _access.AddUser(d.UserName, d.Password, PlanRole.Administrator)
                               ?? (_access.LogOn(d.UserName, d.Password) ? null : "Could not log on with the new account."),
             };
-            if (setup.ShowDialog(FindForm()) == DialogResult.OK)
+            if (setup.ShowDialog(owner) == DialogResult.OK)
                 SetStatus($"Administrator account {setup.UserName} set up and logged on.  Plan > Accounts adds the engineers.");
             return;
         }
@@ -1584,7 +1580,7 @@ public sealed class FloorPlanPage : UserControl
         {
             Submit = d => _access.LogOn(d.UserName, d.Password) ? null : "That name and password don’t match an account.",
         };
-        if (dlg.ShowDialog(FindForm()) == DialogResult.OK) SetStatus($"{_access.CurrentUser!.Name} logged on.");
+        if (dlg.ShowDialog(owner) == DialogResult.OK) SetStatus($"{_access.CurrentUser!.Name} logged on.");
     }
 
     private void ManageAccounts()

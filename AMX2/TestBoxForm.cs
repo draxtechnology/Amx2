@@ -121,6 +121,11 @@ public sealed class TestBoxForm : Form
         _device.SelectedItem = _device.Items.Cast<TestPoint>().FirstOrDefault(x => x.Key == p.Key);
     }
 
+    private void InitializeComponent()
+    {
+
+    }
+
     private void Send(bool on)
     {
         if (_type.SelectedItem is not Kind kind) return;
@@ -134,7 +139,9 @@ public sealed class TestBoxForm : Form
             Type = kind.Type,
             TypeId = kind.TypeId,
             On = on,
-            Node = node, Loop = loop, Input = input,
+            Node = node,
+            Loop = loop,
+            Input = input,
             InputType = kind.InputType,
             Text = name,
             Text2 = "Test " + kind.Name.ToLowerInvariant(),
