@@ -3,10 +3,10 @@ using System.Windows.Forms;
 namespace AMX2;
 
 // The menu bar, laid out like a standard Windows application:
-//   File    Log off, Demo >, Exit
-//   View    Events, History, Plan (the same as the toolbar buttons), Text page, Theme >
-//   Tools   Alarm sounds..., Text pages..., Service reports >
-//   Help    About
+//   File       Log off, Demo >, Exit
+//   View       Events, History, Plan (the same as the toolbar buttons), Text page, Theme >
+//   Engineer   Alarm sounds..., Text pages..., Service reports >
+//   Help       About
 // The designer still holds AMX's original menus (Main Menu, Smart, Management,
 // Engineer, Window); this renames and regroups them in code so the designer file
 // doesn't have to change.
@@ -23,7 +23,6 @@ public partial class MainForm
         mainMenuToolStripMenuItem.DropDownOpening += (_, _) =>
             logOffToolStripMenuItem.Enabled = _planPage.Access.CurrentUser != null;
 
-
         // View: the pages the toolbar switches between.
         var view = new ToolStripMenuItem("&View");
         view.DropDownItems.Add("&Events", null, (_, _) => ShowEventsPage());
@@ -36,7 +35,7 @@ public partial class MainForm
         view.DropDownItems.Add(ThemeMenu());
         menuStrip1.Items.Insert(menuStrip1.Items.IndexOf(mainMenuToolStripMenuItem) + 1, view);
 
-        // Tools: what was Engineer (Alarm sounds...) and Smart (Service reports).
+        // Engineer (Alarm sounds...) and Smart (Service reports).
         engineerToolStripMenuItem.Text = "&Engineer";
         engineerToolStripMenuItem.Visible = false;
         managementToolStripMenuItem.Visible = false;
